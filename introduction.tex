@@ -20,10 +20,8 @@ The next chapters introduce the three main functions relevant to autonomous driv
 
 This maturing technology, applied to personal mobility, has the potential to reshape the way society approaches the transportation problem.
 Motivated by the opportunities conveyed by AD, the last decade has seen a quickly increasing research efforts, in both the academia and industry, toward reaching a reliable level of automation.
-
 %This interest is motivated by the 
 %This maturing technology has the potential to profoundly change 
-
 The potential benefits of AD impact multiple aspects: safety, financial, health and quality of living.
 
 Maybe the most obvious motivation for AD is the goal of reducing road fatalities.
@@ -204,9 +202,54 @@ Each autonomy level is detailed in the following:
 	
 	\item[Level 5 -- Full Automation]: full automation of every aspect of driving, under every scenario and condition that can be managed by a human driver.
 \end{description}
+The important aspects of each level are summarized in table \ref{tab:al}.
+\begin{table}[h]
+\begin{tabularx}{\textwidth}{|X|X|X|X|X| }
+\hline
+Level & Operational Autonomy & Environment Monitoring & Fallback & Mode\\\hline
+0 & \cellcolor{red} none & \cellcolor{red} human & \cellcolor{red} human & \cellcolor{red} n/a\\\hline
+1 & \cellcolor{yellow} partial & \cellcolor{red} human & \cellcolor{red} human & \cellcolor{yellow} restricted\\\hline
+2 & \cellcolor{green} full & \cellcolor{red} human & \cellcolor{red} human & \cellcolor{yellow} restricted\\\hline
+3 & \cellcolor{green} full & \cellcolor{green} system & \cellcolor{red} human & \cellcolor{yellow} restricted\\\hline
+4 & \cellcolor{green} full & \cellcolor{green} system & \cellcolor{green} system & \cellcolor{yellow} restricted\\\hline
+5 & \cellcolor{green} full & \cellcolor{green} system & \cellcolor{green} system & \cellcolor{green} every\\\hline
+\end{tabularx}
+
+\label{tab:al}
+\end{table}
 
 
+Of course these categories are not perfectly separated and there can be applications that are hybrids of different levels.
 
+\FloatBarrier
+\section{Introduction to Autonomous Vehicles}
+
+In the context of this thesis, Autonomous Vehicle (AV for short) is the term used to indicate any robotic-car platform used to develop/deploy autonomous driving.
+The terms {\em agent} and {\em robot} will also be used when referring to AV.
+
+We can think of the AV as a robotic agent immersed into a dynamic environment it needs to interact with.
+Like any agent of this sort, the AV need to perform the following operations:
+\begin{itemize}
+	\item perceive the surrounding environment.
+	\item understand the state of the relevant elements.
+	\item act accordingly.
+\end{itemize}
+These operations define the three main functional area for AD: {\em perception}, {\em fusion} and {\em decision}.
+They also requires support from some sort of specialized hardware, always present in AV.
+
+The functionalities and hardware are the focus of the next sub sections.
+
+\subsection{Perception}
+
+Any physical agent interacting in a dynamic environment needs some form of perception.
+%It can be divided in two forms: {\em proprioceptive} when it's related to the agent's internal state, and {\em exteroceptive} when 
+When the state of the surrounding is not completely known {\em a priori}, the robot need to directly sense it to infer its actual state.
+Except for completely controlled experiment, this is the case for AV because its environment has some dynamic characteristic.
+While we can assume to know the position of the road in advance (for example with pre-recorded map), there are elements that are intrinsically dynamic.
+First among all, there are other road users: their state (position, speed, etc.) can't be predicted without some direct perception and they greatly affect the required driving behavior.
+Secondly there are road infrastructures that change state over time, like traffic light and rail crossing.
+Finally, to achieve the higher levels of autonomy, the car must properly react to unexpected conditions, being that road work, traffic policemen or roadblocks.
+Since maps are not always viable, also the perception of the road geometry and topology is of a great interest.
 
 
 
