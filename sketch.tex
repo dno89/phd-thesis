@@ -1,0 +1,71 @@
+\chapter{Introduction}
+	\section{Why autonomous driving}
+	\section{Brief history of AD}
+	\section{Level of automation}
+	\section{Introduction to AV}
+		\subsection{Hardware}
+		\subsection{Sensing}
+		\subsection{Understanding}
+		\subsection{Decision}
+	\section{Ways to AD}
+		\subsection{The startup way}
+		\subsection{The OEM way}
+		\subsection{Our way}
+			\subsubsection{Perception}
+			\subsubsection{Localization}
+			\subsubsection{Computation power}
+	\section{Test vehicle: DEEVA}
+
+
+\chapter{Perception: Lane Detection}
+	\section{Lane marking detection}
+		\subsection{Failure modes and limitations}
+	\section{Deep Learning}
+		\subsection{Introduction}
+		\subsection{CNN for image processing}
+	\section{CNN for lane detection: CenterNET}
+		\subsection{Dataset generation}
+		\subsection{Architectures}
+		\subsection{Training}
+		\subsection{Results and future development}
+
+
+\chapter{Data Fusion: Lane Estimation}
+	\section{Algorithm for stable lane estimation}
+		\subsection{Input description}
+		\subsection{Algorithm description}
+			\subsubsection{Measures preprocessing}
+			\subsubsection{Model estimation}
+			\subsubsection{The map prior}
+			\subsubsection{Results and future development}
+	\section{Deep Learning}
+		\subsection{RNN for sequence processing}
+	\section{RNN for temporal filtering: DeepLane}
+		\subsection{Dataset creation}
+		\subsection{Architectures}
+		\subsection{Training}
+		\subsection{Results and future development}
+		
+
+\chapter{Planning}
+	\section{Problem breakdown: behavior and trajectory}
+	\section{Planning architecture}
+		\subsection{Maneuvers}
+			\subsubsection{Lane keeping}
+			\subsubsection{Lane change}
+	\section{State of the art in trajectory planning}
+	\section{Variational methods for path planning}
+		\subsection{Path parametrization}
+		\subsection{Efficient path scoring: road potential field}
+		\subsection{Cost function and optimization}
+		\subsection{Reference continuity}
+	\section{Speed Planning}
+		\subsection{Non-linear function optimization}
+		\subsection{Driving policies}
+	\section{Accelerating convergence with Deep Learning: WarmNET}
+		\subsection{Dataset creation}
+		\subsection{Architecture}
+		\subsection{Training}
+		\subsection{Results and future development}
+
+\chapter{Conclusions}

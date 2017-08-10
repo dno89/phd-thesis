@@ -1,0 +1,223 @@
+\chapter*{Introduction}
+\markboth{Introduction}{Introduction}
+\addcontentsline{toc}{chapter}{\numberline{}Introduction}
+\thispagestyle{empty}
+
+%TODO: add some introduction statements
+This thesis presents the research path I followed during my three years of PhD at the  \href{http://www.unipr.it/}{Università degli Studi di Parma}, working in the \href{http://vislab.it/}{VisLAB} research laboratory.
+
+During these years I worked on different technologies that enable the possibility of autonomous driving.
+I contributed to the development of different levels of autonomy on three robotic car platforms, facing both the theoretical and practical development challenges of this research.
+
+The following introduction frames the problem of autonomous driving into a context that sustain the decisions made about the many-choices faced when approaching this problem; these choices had a profound impact and delineated the development of my research.
+
+The next chapters introduce the three main functions relevant to autonomous driving, namely perception, fusion and decision, and analyze the work and results obtained in those areas.
+
+\section{Why autonomous driving}
+\label{why_ad}
+
+{\em Autonomous driving}, AD for short, refers to the ability of a particular vehicle, usually called {\em autonomous vehicle} (AV), to carry out driving tasks with potentially limited human supervision.
+
+This maturing technology, applied to personal mobility, has the potential to reshape the way society approaches the transportation problem.
+Motivated by the opportunities conveyed by AD, the last decade has seen a quickly increasing research efforts, in both the academia and industry, toward reaching a reliable level of automation.
+
+%This interest is motivated by the 
+%This maturing technology has the potential to profoundly change 
+
+The potential benefits of AD impact multiple aspects: safety, financial, health and quality of living.
+
+Maybe the most obvious motivation for AD is the goal of reducing road fatalities.
+As reported by CARE\footnote{The European Union's road accidents database \url{https://ec.europa.eu/transport/road_safety/specialist/statistics_en}} statistics, in the year 2015 the total number of road fatalities was 26100 in the EU \cite{CARE2016}.
+In a similar fashion, the latest NHTSA\footnote{National Highway Traffic Safety Administration \url{https://www.nhtsa.gov/}} report indicates a total of 35092 fatalities in the US \cite{NHTSA2017}.
+Of these casualties, about 94\% are attributed to human errors with 31\% involving intoxicated drivers and 10\% due to driver's distraction \cite{NHTSA2015}.
+AV would certainly be able to eliminate the risk factor associated with an altered state of the driver (distracted, sleeping, intoxicated, etc\dots) or with deliberate violation of the road rules.
+This potential safety gain is confirmed also by the latest NHTSA strategic plan that included deployment of automated vehicle as a strategic goal \cite{NHTSAstrategic}.
+The potential reduction of accidents related to the driver's performances is still unclear, as some study suggests \cite{RAND}. %it might be impossible to demonstrate the reliability of high-performing AV %in those situations 
+%to any reasonable degree of accuracy \cite{RAND}.
+% US: $869B/year sociatal harm
+
+%The effect of AV on traffic congestion, while being an historical supporting reason,
+%The claim that AV can reduce traffic congestion, while being an historical supporting reason used over the early years, might result to be overused.
+
+Another potential benefit of AV is the ability of reduce traffic congestion, \cite{DBLP:journals/corr/SternCMBBCHHPWP17} shows that even a single AV can dump the effect of the so-called {\em phantom jams}.
+This would impact fuel consumption, environmental pollution and would help reduce the harming effect of driving stress in traffic jams \cite{driving_stress}.
+
+%TODO: si cita business insider?
+%There are however increasing concerns about the increase of ``zombie car'' circulating on the road \cite{BI17}, to the point that Massachusetts lawmakers propose to tax autonomous vehicle without passengers \cite{altro business insider}.
+% $150B/year
+
+A further major impact of AV would be the recover of the actual driving time.
+Estimates suggest that, in US, the average citizen spend 17600 minutes driving every year \cite{AAANR},\cite{CENSUS}.
+The redeem of this time, converted to productivity or leisure, would have an estimated financial impact of around \$1.2T a year, bigger than all the previous factors considered together \cite{FRAZZOLIICVSS17}.
+
+Finally, it is well known that car are used less than 10\% of their life time \cite{2010reinventing}.
+Based on this consideration, a new paradigm of personal mobility is possible: combining car sharing with AD to provide transportation on demand.
+A case study in Singapore suggests that this paradigm is a financially convenient alternative to the classic transportation model reducing the number of vehicle up to 1/3 \cite{Spieser2014}. %would yield  a sharing factor up to 10, this would greatly reduce the number of vehicle circulating on the road with consequent benefits in term of management cost, traffic
+
+
+\section{Brief history of autonomous driving}
+
+The idea of a ``driverless'' car dates back to the 20's.
+It was 1925 when Houdina Radio Control Co. equipped a car with radio communication and publicly demonstrated a drive in New York's street with no one on board \cite{TIME}.
+Named {\em American Wonder} (figure \ref{img:america_wonder}), the car had motors to control the movement and was teleoperated by a following car.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=0.5\textwidth]{intro/Linrrican_Wonder}
+	\caption{American Wonder car.\label{img:america_wonder}}
+\end{figure}
+The car was demonstrated again in 1932 in Fredericksburg with the name of {\em Phantom Auto}, the local paper ``The Free Lance-Star" was writing:\\
+\hyphenblockcquote{UKenglish}{PHANTOM}{[\dots] ``Phantom Auto'' will be piloted through the streets of the city without a driver or occupant, with no wires or strings attached to it.
+
+It sounds unbelievable but it is true [\dots]}
+While not being properly autonomous, since full human supervision was required, this was probably the first step toward AV.
+
+In 1939, at the New York World's Fair, Norman Bel Geddes demonstrated the first car with automated driving.
+The car was driving thanks to electronic circuits embedded in the pavement.
+In his book Magic Motorways, Geddes also advocated the removal of humans from the task of driving \cite{MAGICMOTORWAYS}.
+
+While in 1956 America's Power Companies' were advertising a future with autonomous vehicles, as shown in figure \ref{img:1956ad}, the research continued in the direction of vehicle driven by a road infrastructure equipped with proper circuit in the pavement.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=0.7\textwidth]{intro/Autonomouscar1956_qcffto}
+	\caption{America's Power Companies' advertisement showing a future with autonomous vehicles driven by a smart road infrastructure.\label{img:1956ad}}
+\end{figure}
+While these products were expected to become a reality by the mid 70's, the funding of this research was later dismissed.
+
+Later in '80s the pioneering work led by Ernst Dickmanns made AV a real possibility.
+With his team at the Bundeswehr University of Munich they drove a Mercedes-Benz van up to a speed of 63km/h on streets without traffic \cite{Dickmanns1988}.
+
+In the same years the massive research project PROMETHEUS (\euro 749M) was funded to develop autonomous vehicles.
+The culminating demonstration was in 1994, when the VaMP AV drove over 1000Km with top speed of 130Km/h in a multi-lane highway in Paris \cite{dickmanns1997vehicles}, figure \ref{img:vamp}.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=0.7\textwidth]{intro/vamp}
+	\caption{The vehicle VaMP autonomously driving in a multi-lane highway.\label{img:vamp}}
+\end{figure}
+
+In 1989 the Carnegie Mellon University pioneered the use of neural network to drive the car directly from camera images\cite{Pomerleau:1989:AAL:89851.89891}, figure \ref{img:alvinn}.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=0.7\textwidth]{intro/alvinn}
+	\caption{ALVINN autonomous vehicle, driven by a neural network.\label{img:alvinn}}
+\end{figure}
+
+In 1995, the CMU Navlab demonstrated further progress with 2849 miles driven with automated steering %(for about 98\%)
+across America \cite{nohands}.
+
+1996 was the year professor Alberto Broggi, from the Università degli Studi di Parma, with the project ARGO lunched the ``Mille Miglia in Automatico'' ({\em one thousand automatic miles}) traveling 1900Km over six days in the highways of north Italy.
+The modified Lancia Thema (figure \ref{img:argo}) was using the lane marks to drive in the unmodified highway environment, detecting obstacles and other vehicles.
+About 94\% of the journey was in automatic mode with the longest stretch being 55Km \cite{broggi1999automatic}.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=0.7\textwidth]{intro/argo}
+	\caption{The ARGO car driven about 1900Km of highway with automated steering.\label{img:argo}}
+\end{figure}
+
+The years 2004-2007 witnessed a big leap forward thanks to the DARPA funded Grand Challenge competitions.
+The first challenge was in 2004 and required the participant to finish a 150 miles drive in the Mojave desert without any human intervention \cite{1347062}.
+The \$1M prize remained unclaimed as no team were able to complete the course, figure \ref{img:d04fail} shows example of failures experienced by the teams.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\textwidth]{intro/darpa04fail}
+	\caption{Example of failure during the desert ride.\label{img:d04fail}}
+\end{figure}
+In 2005 the challenge was repeated and 5 teams were able to complete the race \cite{4019556}.
+DARPA later founded the Urban Challenge in 2007, vehicles were required to cooperate in a fully simulated urban environment with traffic, pedestrian and GPS denial \cite{DARPAUC}, figure \ref{img:duc}.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=0.7\textwidth]{intro/duc}
+	\caption{During DARPA Urban Challenge vehicle were operating in human traffic. The other vehicles were driven by stunts obliged to follow the road rules.\label{img:duc}}
+\end{figure}
+
+In 2010 the VisLAB team, led by professor Alberto Broggi, ran the Vislab Intercontinental Autonomous Challenge (VIAC): a 15900Km drive from Rome to Shanghai.
+This marked the first intercontinental land journey completed by autonomous vehicles \cite{VIAC} (figure \ref{img:porter}).
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=0.7\textwidth]{intro/porter}
+	\caption{The electric vehicles that faced VIAC, equipped with solar panel for extended autonomy.\label{img:porter}}
+\end{figure}
+Again in 2013, VisLAB completed the PROUD (Public ROad Urban Driverless) test: the vehicle BRAiVE %(figure \ref{img:braive})
+successfully drove from the university campus to the downtown of Parma without human intervention.
+%\begin{figure}[h]
+%	\centering
+%	\includegraphics[width=0.7\textwidth]{intro/braive}
+%	\caption{BRAiVE, the autonomous Hyundai Sonata. The final stretch was driven with no person on the driving seat.\label{img:braive}}
+%\end{figure}
+The 13Km drive comprised different road types (rural, urban and highway) and the car had to negotiate junctions, roundabout and traffic lights \cite{PROUD,DMMASTERTHESIS}.
+Picture \ref{img:proud} shows the arrival in the downtown.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\textwidth]{intro/proud}
+	\caption{The BRAiVE car negotiated regular urban traffic finishing its drive in the very downtown of Parma. The final stretch was driven with no person on the driving seat.\label{img:proud}}
+\end{figure}
+
+Later the same year, Daimler R\&D made a Mercedes-Benz S-class drive autonomously the historic Bertha Benz Memorial Route, about 100Km from Mannheim to Pforzheim, Germany \cite{BERTHA}.
+
+In the following years the number of research projects and demonstrations grows exponentially.
+Notably in 2014 Google unveils some prototypes of AV and the research project, secretly started in 2009, continues as Waymo in 2016 \cite{WAYMO}, figure \ref{img:googleav}.
+In 2015 Tesla Motors introduces the Autopilot capability, enabling full autonomy in favorable conditions \cite{TESLA}.
+2016 sees the introduction of AV fleets in Pittsburgh by UBER and in Singapore by nuTonomy, two new startups  born in this autonomous vehicle spring.%, leader in the AD development.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\textwidth]{intro/googleav}
+	\caption{Google's self driving car.\label{img:googleav}}
+\end{figure}
+
+It is now evident that the financial interest in this technology, and the consequent engagement of the industry, turned the development of AD into a real race.
+These years are exciting times for the AD research and the final goal seems, like never before, really at hand.
+
+\FloatBarrier
+\section{The different levels of autonomy}
+
+Over the years, the term {\em autonomous vehicle} has been used in a somewhat ambiguous way and the  previously given definition ( ``[\dots] carry out driving tasks with potentially limited human supervision'') is intentionally vague to account for the many shades of meaning attributed to it.
+
+To set a common ground when talking about AD, in 2014 SAE International published the J3016 standard, named ``Taxonomy and Definitions for Terms Related to On-Road Motor Vehicle Automated Driving Systems'', that establish 6 automation level, from 0 (full manual) to 5 (full autonomous) \cite{J3016}.
+The latest 2016 revision has been adopted also by NHTSA to uniform the definitions regarding AD.
+
+To understand the different levels, it is important to introduce some definition.
+The driving task is divided in 3 aspects:
+\begin{itemize}
+	\item {\em operational}: operation of steering, throttle/brake and monitoring of the vehicle and roadway.
+	\item {\em tactical}: responding to external events, determining when to change lane, turn, use signals, etc.
+	\item {\em strategic}: determining destinations. In the following it is assumed that this aspect always falls on the human driver/passenger.
+\end{itemize}
+Moreover the term {\em driving mode} refers to a specific driving scenario like: highway, high speed cruising, low speed traffic jam, etc.
+
+
+Each autonomy level is detailed in the following:
+\begin{description}
+	\item[Level 0 -- No Automation]: the driving task falls completely on the human driver, even when aided by warning or intervention systems.
+	This includes car with no automation of either steering or throttle/brake, even when equipped with systems like {\em ABS}, {\em lane departure warning}, {\em collision avoidance}, etc\dots .
+	
+	\item[Level 1 -- Driver Assistance]: mode-specific automation of either steering or throttle/brake.
+	The human driver is expected to monitor the environment and perform the remaining driving tasks.
+	In this category fall the cars with {\em lane keeping} and {\em adaptive cruise control} functionalities.
+	
+	\item[Level 2 -- Partial Automation]: mode-specific automation of both steering and throttle/brake.
+	The driver is expected to monitor the environment and perform the tactical aspect of driving.
+	
+	\item[Level 3 -- Conditional Automation]: mode-specific automation of the operational and, possibly, strategic aspect of driving.
+	The driver is expected to take over the driving when warned with a ``request to intervene''.
+
+	\item[Level 4 -- High Automation]: mode-specific automation of the operational and strategic aspect of driving.
+	The system is expected to behave properly even when the driver doesn't respond to a ``request to intervene''.
+	
+	\item[Level 5 -- Full Automation]: full automation of every aspect of driving, under every scenario and condition that can be managed by a human driver.
+\end{description}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% http://www.quattroruote.it/news/nuove_tecnologie/2017/03/24/auto_autonome_vislab_avvia_i_test_su_strade_pubbliche_a_parma.html
+
