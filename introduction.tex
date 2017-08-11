@@ -293,6 +293,8 @@ Although this represent a significant advance in the field, such a system is not
 Cars are historically designed to be driven by humans.
 To support AD, some form of specialized hardware is needed; this can be divided in three different categories: {\em sensors}, {\em computing hardware} and {\em drive-by-wire}.
 
+%TODO add images
+%TODO: add references here and there? (like augmentation services-->Omistar)
 \subsection{Sensors}
 
 We can divide sensors in two categories: {\em proprioceptive}, that give information about the ego vehicle, and {\em exteroceptive}, that sense the external environment.
@@ -304,9 +306,67 @@ Cameras, figure \ref{}, observe the surrounding capturing images that can be pro
 Images are a very rich representation of the world, but this dense information is typically hard and expensive to process.
 They need an appropriate quantity of light to work properly, so they're sensitive to scarcity (e.g. night, tunnels, etc.) or excess (e.g. sun blinding) of light.
 
-LIDAR, also called laser scanners, measure the distance of objects using a revolving laser beam.
+LIDAR\footnote{LIght Detection And Ranging}, also called laser scanner, measure the distance of objects using a revolving laser beam (figure \ref{}).
+They provide scans containing the distance given the horizontal and vertical angle of the beam.
+The information is poor in semantic, but the distance are measured with great precision and accuracy.
+Being active sensors, they're also relatively insensitive to light condition.
+
+RADAR\footnote{RAdio Detection And Ranging} emit electro-magnetic pulses and, through the echoes, measure position and speed of reflecting objects.
+Their information is sparse and very straightforward to process\footnote{This claim comes from the observation that RADAR doesn't output raw data, but the outcome of some processing.}.
+They're analogous to LIDARs but work in a much lower band-width that gives them different characteristics.
+They have extremely high range of detection, but also a sensible minimum distance.
+They're not as accurate as LIDARs, but their ability to measure speed is valuable.
+
+SONAR\footnote{SOund NAvigation and Ranging} measure distance of close object emitting acoustic pulses.
+Their range is extremely short and the information is far from being precise, but for application like park assist/autonomous parking they're still useful.
+
+Proprioceptive sensors are used to measure the state of the ego vehicle.
+%The primary scope for these sensors is to act as an INS: Inertial Navigation System.
+They usually provide informations relative to the position and movement of the vehicle that are used to perform proper localization.
+
+The GPS\footnote{Global Positioning System} is the primary mean to have an absolute localization.
+The localization precision it can supply depends on multiple factor: the number of satellites, the power of the signal and the availability of augmentation services.
+Even with the most advanced platforms, the urban scenario poses the hard challenge of severe GPS outage.
+In the urban canyon, reflection and multiple paths for the signal can fool the position around leaving little clue that something wrong is happening (because the number of satellites and the signal power may look good).
+
+IMU\footnote{Inertial Measurement Unit} data are often used to refine GPS position.
+These platform provide data about the acceleration and angular rate of the vehicle, information that can be used to locally smooth the GPS movement.
+
+Finally the car itself usually provide some odometry information, like speed coming from the wheel encoders, internal IMU, engine power, braking torque, etc.
 
 
+
+\subsection{Computing Hardware}
+
+For the function of perception, data fusion and planning to take place, the car need some form of computing hardware.
+Usually one or more PC are present on board, but the actual hardware really change from vehicle to vehicle.
+For example, in the case of \cite{DBLP:journals/corr/BojarskiTDFFGJM16} the car is equipped also with powerful GPU's to support the neural network inference.
+
+For the future, it's commonly agreed that the computing will be performed on some specialized hardware, reducing encumbrance and power consumption.
+
+\subsection{Drive-By-wire}
+
+The driving devices present on cars, steering wheel and throttle/brake, are designed to be operated by humans.
+To let a computer drive the car, some form of interface is necessary: the drive-by-wire.
+%The drive-by-wire system depends on
+
+On car that are fully manual, specialized actuators are installed to mechanically operate the steering wheel and the gas/brake pedals.
+These electric engine can be controlled via some communication interface (typically CAN, but might be a different technology too), setting appropriate set-point.
+
+%TODO: add examples image: AEVIT
+
+Some recent car models are designed to directly operate the steering and the gas/brake via electronic signals.
+These systems are currently used to implement ADAS and, with little modification, are suitable also for AD. 
+
+\section{Ways to Autonomous Driving}
+
+\subsection{Startup Way}
+
+\subsection{OEM Way}
+
+\subsection{Our Way}
+
+\section{Test Vehicle Setup: DEEVA}
 
 
 
