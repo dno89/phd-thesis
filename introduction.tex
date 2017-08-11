@@ -13,7 +13,7 @@ The following introduction frames the problem of autonomous driving into a conte
 
 The next chapters introduce the three main functions relevant to autonomous driving, namely perception, fusion and decision, and analyze the work and results obtained in those areas.
 
-\section{Why autonomous driving}
+\section{Why Autonomous Driving}
 \label{why_ad}
 
 {\em Autonomous driving}, AD for short, refers to the ability of a particular vehicle, usually called {\em autonomous vehicle} (AV), to carry out driving tasks with potentially limited human supervision.
@@ -53,7 +53,7 @@ Based on this consideration, a new paradigm of personal mobility is possible: co
 A case study in Singapore suggests that this paradigm is a financially convenient alternative to the classic transportation model reducing the number of vehicle up to 1/3 \cite{Spieser2014}. %would yield  a sharing factor up to 10, this would greatly reduce the number of vehicle circulating on the road with consequent benefits in term of management cost, traffic
 
 
-\section{Brief history of autonomous driving}
+\section{Brief History of Autonomous Driving}
 
 The idea of a ``driverless'' car dates back to the 20's.
 It was 1925 when Houdina Radio Control Co. equipped a car with radio communication and publicly demonstrated a drive in New York's street with no one on board \cite{TIME}.
@@ -165,7 +165,7 @@ It is now evident that the financial interest in this technology, and the conseq
 These years are exciting times for the AD research and the final goal seems, like never before, really at hand.
 
 \FloatBarrier
-\section{The different levels of autonomy}
+\section{The Different Levels of Autonomy}
 
 Over the years, the term {\em autonomous vehicle} has been used in a somewhat ambiguous way and the  previously given definition ( ``[\dots] carry out driving tasks with potentially limited human supervision'') is intentionally vague to account for the many shades of meaning attributed to it.
 
@@ -204,15 +204,15 @@ Each autonomy level is detailed in the following:
 \end{description}
 The important aspects of each level are summarized in table \ref{tab:al}.
 \begin{table}[h]
-\begin{tabularx}{\textwidth}{|X|X|X|X|X| }
+\begin{tabularx}{\textwidth}{|l|l|l|X|l| }
 \hline
-Level & Operational Autonomy & Environment Monitoring & Fallback & Mode\\\hline
-0 & \cellcolor{red} none & \cellcolor{red} human & \cellcolor{red} human & \cellcolor{red} n/a\\\hline
-1 & \cellcolor{yellow} partial & \cellcolor{red} human & \cellcolor{red} human & \cellcolor{yellow} restricted\\\hline
-2 & \cellcolor{green} full & \cellcolor{red} human & \cellcolor{red} human & \cellcolor{yellow} restricted\\\hline
-3 & \cellcolor{green} full & \cellcolor{green} system & \cellcolor{red} human & \cellcolor{yellow} restricted\\\hline
-4 & \cellcolor{green} full & \cellcolor{green} system & \cellcolor{green} system & \cellcolor{yellow} restricted\\\hline
-5 & \cellcolor{green} full & \cellcolor{green} system & \cellcolor{green} system & \cellcolor{green} every\\\hline
+Level & Operational Autonomy & Environment Monitoring & Mode\\\hline
+0 & \cellcolor{red} none & \cellcolor{red} human & \cellcolor{red} n/a\\\hline
+1 & \cellcolor{yellow} partial & \cellcolor{red} human & \cellcolor{yellow} restricted\\\hline
+2 & \cellcolor{green} full & \cellcolor{red} human & \cellcolor{yellow} restricted\\\hline
+3 & \cellcolor{green} full & \cellcolor{yellow} system+human fallback & \cellcolor{yellow} restricted\\\hline
+4 & \cellcolor{green} full & \cellcolor{green} system & \cellcolor{yellow} restricted\\\hline
+5 & \cellcolor{green} full & \cellcolor{green} system & \cellcolor{green} everywhere\\\hline
 \end{tabularx}
 
 \label{tab:al}
@@ -234,10 +234,11 @@ Like any agent of this sort, the AV need to perform the following operations:
 	\item understand the state of the relevant elements.
 	\item act accordingly.
 \end{itemize}
-These operations define the three main functional area for AD: {\em perception}, {\em fusion} and {\em decision}.
+These operations define the three main functional area for AD: {\em perception}, {\em data fusion} and {\em planning}.
+%TODO: add amazing figure
 They also requires support from some sort of specialized hardware, always present in AV.
 
-The functionalities and hardware are the focus of the next sub sections.
+The functionalities and hardware are the focus of the next sections.
 
 \subsection{Perception}
 
@@ -249,10 +250,61 @@ While we can assume to know the position of the road in advance (for example wit
 First among all, there are other road users: their state (position, speed, etc.) can't be predicted without some direct perception and they greatly affect the required driving behavior.
 Secondly there are road infrastructures that change state over time, like traffic light and rail crossing.
 Finally, to achieve the higher levels of autonomy, the car must properly react to unexpected conditions, being that road work, traffic policemen or roadblocks.
-Since maps are not always viable, also the perception of the road geometry and topology is of a great interest.
+Moreover, since maps are not always viable, also the perception of the road geometry and topology is of great interest, along with street sign and other road features.
 
+\subsection{Data Fusion}
 
+Data fusion refers to the process of aggregating data coming from different sources to extrapolate a richer representation.
+This operation, also called {\em scene understanding}, has the general goal of providing an estimate of the most-likely state of the world and agent.
+This definition is quite general because the range of tasks performed can be broad depending on the actual overall architecture.
 
+A typical data fusion task is obstacle tracking.
+This amount to using multiple detections, possibly coming in different forms, to provide a stable and accurate estimate of the obstacles state.
+When information about the road topology/geometry is available, other vehicle's state can be augmented with high level information like lane of travel and future action estimate (lane change, turn, etc.).
+
+Another example of data fusion task is ego localization: providing an accurate estimate of the AV position w.r.t. some reference system.
+At the basic level this means fusing IMU information with the GPS signal.
+When rich map are available, the localization can be refined comparing the detected features with the recorded one.
+
+\subsection{Planning}
+
+To achieve AD, the vehicle need to act according to the world state.
+The decision process is called {\em planning}, while the actual action is delegated to the {\em control} system.
+
+The planning system is responsible for determining an appropriate behavior for the car and finding a reference trajectory that implements that behavior.
+
+Examples of behavior might be: follow the current lane, change to the  left/right lane, yield at the intersection, etc.
+This high level description must be translated to a reference trajectory: a series of future positions in the space and velocity set-points that the vehicle should follow.
+
+The task of having the car actually following this reference is a problem by itself and it's covered by the {\em control theory}.
+Basically the vehicle is a dynamic physical system and imposing positions/velocities in its configuration space require some form of feedback.
+
+One remark is needed about the proposed division between perception, data fusion and planning.
+This structure is inherited by the robotic field and provide a clean division between tasks \cite{Siciliano:2007:SHR:1209344}.
+Some sources omits the data fusion part, collapsing it into the perception system \cite{machines5010006, Behere:2015:FAA:2752489.2752491}.
+I advocate this distinction because detection and fusion operate at different abstraction and semantic level, using a set of entirely different techniques.
+This architecture has the advantage of providing a system made of {\em explainable} sub-parts, that can be developed almost independently, but it's not the only possible one. 
+In particular, with the recent advancement in machine learning a new paradigm has emerged: end-to-end driving.
+This paradigm is based on a single neural network that computes driving command directly from camera images \cite{DBLP:journals/corr/BojarskiTDFFGJM16, Pomerleau:1989:AAL:89851.89891}.
+Although this represent a significant advance in the field, such a system is not suited for real applications because it offers little insight on its internal behavior, limiting the possibility of tuning and fixing undesired results.
+
+\section{Autonomous Vehicle Hardware}
+
+Cars are historically designed to be driven by humans.
+To support AD, some form of specialized hardware is needed; this can be divided in three different categories: {\em sensors}, {\em computing hardware} and {\em drive-by-wire}.
+
+\subsection{Sensors}
+
+We can divide sensors in two categories: {\em proprioceptive}, that give information about the ego vehicle, and {\em exteroceptive}, that sense the external environment.
+
+Exteroceptive sensors are the primary mean for the vehicle to perceive the world around.
+They feed the input to the perception system in forms of images, scans or echoes.
+
+Cameras, figure \ref{}, observe the surrounding capturing images that can be processed.
+Images are a very rich representation of the world, but this dense information is typically hard and expensive to process.
+They need an appropriate quantity of light to work properly, so they're sensitive to scarcity (e.g. night, tunnels, etc.) or excess (e.g. sun blinding) of light.
+
+LIDAR, also called laser scanners, measure the distance of objects using a revolving laser beam.
 
 
 
