@@ -77,7 +77,7 @@ While in 1956 America's Power Companies' were advertising a future with autonomo
 \begin{figure}[h]
 	\centering
 	\includegraphics[width=0.7\textwidth]{intro/Autonomouscar1956_qcffto}
-	\caption{America's Power Companies' advertisement showing a future with autonomous vehicles driven by a smart road infrastructure.\label{img:1956ad}}
+	\caption[Autonomous vehicles advertisement]{America's Power Companies' advertisement showing a future with autonomous vehicles driven by a smart road infrastructure.\label{img:1956ad}}
 \end{figure}
 While these products were expected to become a reality by the mid 70's, the funding of this research was later dismissed.
 
@@ -89,14 +89,14 @@ The culminating demonstration was in 1994, when the VaMP AV drove over 1000Km wi
 \begin{figure}[h]
 	\centering
 	\includegraphics[width=0.7\textwidth]{intro/vamp}
-	\caption{The vehicle VaMP autonomously driving in a multi-lane highway.\label{img:vamp}}
+	\caption[VaMP]{The vehicle VaMP autonomously driving in a multi-lane highway.\label{img:vamp}}
 \end{figure}
 
 In 1989 the Carnegie Mellon University pioneered the use of neural network to drive the car directly from camera images\cite{Pomerleau:1989:AAL:89851.89891}, figure \ref{img:alvinn}.
 \begin{figure}[h]
 	\centering
 	\includegraphics[width=0.7\textwidth]{intro/alvinn}
-	\caption{ALVINN autonomous vehicle, driven by a neural network.\label{img:alvinn}}
+	\caption[ALVINN]{ALVINN autonomous vehicle, driven by a neural network.\label{img:alvinn}}
 \end{figure}
 
 In 1995, the CMU Navlab demonstrated further progress with 2849 miles driven with automated steering %(for about 98\%)
@@ -108,7 +108,7 @@ About 94\% of the journey was in automatic mode with the longest stretch being 5
 \begin{figure}[h]
 	\centering
 	\includegraphics[width=0.7\textwidth]{intro/argo}
-	\caption{The ARGO car driven about 1900Km of highway with automated steering.\label{img:argo}}
+	\caption[ARGO]{The ARGO car driven about 1900Km of highway with automated steering.\label{img:argo}}
 \end{figure}
 
 The years 2004-2007 witnessed a big leap forward thanks to the DARPA funded Grand Challenge competitions.
@@ -117,14 +117,14 @@ The \$1M prize remained unclaimed as no team were able to complete the course, f
 \begin{figure}[h]
 	\centering
 	\includegraphics[width=\textwidth]{intro/darpa04fail}
-	\caption{Example of failure during the desert ride.\label{img:d04fail}}
+	\caption[DARPA Grand Challenge]{Example of failure during the desert ride.\label{img:d04fail}}
 \end{figure}
 In 2005 the challenge was repeated and 5 teams were able to complete the race \cite{4019556}.
 DARPA later founded the Urban Challenge in 2007, vehicles were required to cooperate in a fully simulated urban environment with traffic, pedestrian and GPS denial \cite{DARPAUC}, figure \ref{img:duc}.
 \begin{figure}[h]
 	\centering
 	\includegraphics[width=0.7\textwidth]{intro/duc}
-	\caption{During DARPA Urban Challenge vehicle were operating in human traffic. The other vehicles were driven by stunts obliged to follow the road rules.\label{img:duc}}
+	\caption[DARPA Urban Challenge]{During DARPA Urban Challenge vehicle were operating in human traffic. The other vehicles were driven by stunts obliged to follow the road rules.\label{img:duc}}
 \end{figure}
 
 In 2010 the VisLAB team, led by professor Alberto Broggi, ran the Vislab Intercontinental Autonomous Challenge (VIAC): a 15900Km drive from Rome to Shanghai.
@@ -132,7 +132,7 @@ This marked the first intercontinental land journey completed by autonomous vehi
 \begin{figure}[h]
 	\centering
 	\includegraphics[width=0.7\textwidth]{intro/porter}
-	\caption{The electric vehicles that faced VIAC, equipped with solar panel for extended autonomy.\label{img:porter}}
+	\caption[Porter]{Porter: the electric vehicles that faced VIAC, equipped with solar panel for extended autonomy.\label{img:porter}}
 \end{figure}
 Again in 2013, VisLAB completed the PROUD (Public ROad Urban Driverless) test: the vehicle BRAiVE %(figure \ref{img:braive})
 successfully drove from the university campus to the downtown of Parma without human intervention.
@@ -146,7 +146,7 @@ Picture \ref{img:proud} shows the arrival in the downtown.
 \begin{figure}[h]
 	\centering
 	\includegraphics[width=\textwidth]{intro/proud}
-	\caption{The BRAiVE car negotiated regular urban traffic finishing its drive in the very downtown of Parma. The final stretch was driven with no person on the driving seat.\label{img:proud}}
+	\caption[The BRAiVE car]{The BRAiVE car negotiated regular urban traffic finishing its drive in the very downtown of Parma. The final stretch was driven with no person on the driving seat.\label{img:proud}}
 \end{figure}
 
 Later the same year, Daimler R\&D made a Mercedes-Benz S-class drive autonomously the historic Bertha Benz Memorial Route, about 100Km from Mannheim to Pforzheim, Germany \cite{BERTHA}.
@@ -326,6 +326,7 @@ They usually provide informations relative to the position and movement of the v
 
 The GPS\footnote{Global Positioning System} is the primary mean to have an absolute localization.
 The localization precision it can supply depends on multiple factor: the number of satellites, the power of the signal and the availability of augmentation services.
+When corrected with augmentation services, it's usually called GNSS, which stands for {\em Global Navigation Satellite System}, to emphasize that the reached precision is sufficient for vehicle navigation.
 Even with the most advanced platforms, the urban scenario poses the hard challenge of severe GPS outage.
 In the urban canyon, reflection and multiple paths for the signal can fool the position around leaving little clue that something wrong is happening (because the number of satellites and the signal power may look good).
 
@@ -338,11 +339,11 @@ Finally the car itself usually provide some odometry information, like speed com
 
 \subsection{Computing Hardware}
 
-For the function of perception, data fusion and planning to take place, the car need some form of computing hardware.
+For the functions of perception, data fusion and planning to take place, the car need some form of computing hardware.
 Usually one or more PC are present on board, but the actual hardware really change from vehicle to vehicle.
 For example, in the case of \cite{DBLP:journals/corr/BojarskiTDFFGJM16} the car is equipped also with powerful GPU's to support the neural network inference.
 
-For the future, it's commonly agreed that the computing will be performed on some specialized hardware, reducing encumbrance and power consumption.
+For the future of AV, it's commonly agreed that the computing will be performed on some specialized hardware, reducing encumbrance and power consumption.
 
 \subsection{Drive-By-wire}
 
@@ -355,16 +356,129 @@ These electric engine can be controlled via some communication interface (typica
 
 %TODO: add examples image: AEVIT
 
-Some recent car models are designed to directly operate the steering and the gas/brake via electronic signals.
+Some recent car models are designed to %directly operate the steering and the gas/brake via electronic signals.
+natively support operation of steering and gas/brake via electronic signals.
 These systems are currently used to implement ADAS and, with little modification, are suitable also for AD. 
 
+\FloatBarrier
 \section{Ways to Autonomous Driving}
 
-\subsection{Startup Way}
+As previously mentioned, there are many ways to tackle AD depending on the context in which the problem is framed.
+Each context imposes different hardware choices and limitations that greatly affect the requirements and development of the perception, data fusion and planning systems.
 
-\subsection{OEM Way}
+Following \cite{FRAZZOLIICVSS17}, the AD applications are analyzed considering separately the level of automation ($<5$) and the scale and scope of application, as shown in figure \ref{img:lsg}.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\textwidth]{intro/level_scope_graph}
+	\caption[Analysis of AD applications.]{Analysis of AD applications separating the automation from the scale and scope of application.\label{img:lsg}}
+\end{figure}
+The top-right corned of this diagram corresponds to the NHTSA level 5 (full autonomy everywhere) and it's presumably the ultimate goal of AD research.
 
-\subsection{Our Way}
+The next two sections presents the two major contrasting path to level 5: the one followed by startups and by OEM.
+Their approach is antithetic because the scope of the problem is entirely different.
+Ultimately the approach followed by VisLAB is presented, an hybrid that blends elements from the other two.
+
+
+\subsection{Startup's Way}
+
+The newborn startups, sometimes generated from the academia, are the leading edge in terms of achieved automation.
+Examples of such startups are Waymo \cite{WAYMO}, nuTonomy \cite{NUTONOMY} and Uber ATG \cite{UBER}.
+
+Their common feature is that they see the AV as a service as opposed to a product.
+This vision enables the mobility-on-demand paradigm, capturing the benefits of car sharing. % and the potential reduction of the number of vehicles needed to satisfy the transportation requirements for cities.
+From the financial perspective it also justifies the use of expensive hardware since the vehicle is company owned.
+Moreover, the service can be deployed in limited areas and suspended in case of adverse condition, limiting the requirements for the initial deployment.
+
+Since full autonomy (level $\ge 4$) is essential to pursue this way, the startups take advantage of the advanced hardware they can deploy and their effort is directed toward expanding the scope of level 4 platforms.
+
+Their research path is thus summarized in figure \ref{img:lsg_startup}.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\textwidth]{intro/lsg_startup}
+	\caption[Startup way to AD]{Startup way to AD. They work toward expanding the scope of full autonomous platforms.\label{img:lsg_startup}}
+\end{figure}
+
+\subsection{Carmaker \& OEM's Way}
+
+On the opposite side, carmakers and OEM\footnote{Original Equipment Manufacturer, the original producers of vehicles' components.} see the AV as a product.
+This could mean actually having driverless-car for sale or selling AD as an optional feature on selected car models.
+The biggest constraint this vision imposes is the actual price of the final product: keeping this in a reasonable range requires the use of low-cost components.
+Furthermore, the path to level 5 must pass through {\em sellable} intermediate products.
+
+For these reasons, the research effort from these companies is directed toward improving the autonomy on platforms that can be readily mass-deployed, as illustrated in figure \ref{img:lsg_oem}.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\textwidth]{intro/lsg_oem}
+	\caption[OEM and carmakers way to AD]{OEM and carmakers way to AD. They work toward improving the autonomy of mass-deployable platforms.\label{img:lsg_oem}}
+\end{figure}
+
+Achieving high level of automation using low-cost components requires to solve additional challenges and is inherently harder compared to the case with no cost limitations.
+
+\subsection{VisLAB's Way}
+
+Both the presented ways are viable research paths to AD, each justified by the relative problem context.
+They represent quite opposite approaches and intermediate solutions are also valid.
+An example is the approach adopted in our research laboratory at VisLAB.
+Born as a spin-off of the Università degli Studi di Parma, VisLAB has always been in contact with major players in the automotive field.
+With this target in mind, the goal of the research has been to develop high automation applications using technologies that result appealing in the automotive context.
+
+Summarized in figure \ref{img:lsg_vislab}, the research path worked in both the directions of improving the system automation and widening the range of handled scenario, always using low-cost solutions and automotive hardware.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\textwidth]{intro/lsg_vislab}
+	\caption[VisLAB's path to AD]{VisLAB adopted an intermediate solution toward AD, delivering high automation using only automotive hardware.\label{img:lsg_vislab}}
+\end{figure}
+
+As already mentioned, using low cost/automotive hardware poses additional challenges to be solved.
+The next sections will highlight the major challenges and the way they affected the development of my research.
+
+\subsubsection{Allowed Sensors}
+
+A big restriction concern the actual sensors the vehicle can mount.
+
+The precise and reliable LIDAR is not suited for automotive application because of the excessive cost and the high power consumption.
+Moreover the popular  Velodyne (figure \ref{} ), that provides 360$^\circ$ coverage, can't be nicely integrated in the car body, making carmakers reluctant to its use.
+%TODO: add velodyne image
+For this reason, the preferred sensors are cameras, RADAR and SONAR.
+These sensors already made their way into the automotive field and conform the requirements in terms of price and power consumption.
+
+As a result, the precise 3D measurements of LIDAR are not available.
+This information can be recovered sparsely using RADAR or in a dense manner with stereo-camera technology.
+The major impact of this limitation regards obstacle detection.
+
+\subsubsection{Localization and Maps}
+
+A typical solution to the vehicle localization problem is to use a precise INS that combines GNSS and IMU (e.g. PINPOINT\footnote{http://torc.ai/pinpoint/} and OxTS\footnote{http://www.oxts.com/}).
+Those platforms provide an accurate and smooth absolute localization, but are typically very expensive and thus not viable in our scope.
+Another possible solution, is to infer the vehicle position confronting the detected features with a database of localized features mapped in advance.
+While it's hard by itself to guarantee a high precision due to detection noise, it's also not safe to assume the availability of this augmented maps everywhere.
+
+For these reason we generally don't want to rely on precise global localization.
+The absence of global positioning, also negate the possibility of using mapped road paths as a navigation reference.
+To have a consistent driving it's therefore necessary for the AV to perceive the road path using the on-board sensors.
+This problem will be covered in more details in the following chapters.
+
+%To enable a high level of automation, the use of map is mandatory.
+%They provide information about the street network and road topology.
+
+
+%\subsubsection{The Localization Problem}
+%
+%To enable a high level of automation, vehicle localization is paramount.
+%When the drivable paths are recorded
+%
+%A precise absolute localization is needed to use HD maps that contain the position of the drivable path.
+%
+%These requirements can be met at the same time using a precise INS that combines GNSS and IMU (e.g. PINPOINT\footnote{http://torc.ai/pinpoint/} and OxTS\footnote{http://www.oxts.com/}).
+%These platforms provide accurate and smooth absolute localization and 3
+
+\subsubsection{Computation Power}
+
+The cost and power consumption limits cast severe limitations also on the available computing power.
+While the prototype vehicle can be equipped with regular PC, extra caution must be taken during algorithms' development in perspective of moving to low-power platforms.
+
+For this reason, computational efficiency will be a major concern throughout this thesis.
+This limitation had a big impact especially in the development of the planning system, a function that's notoriously computation hungry.
 
 \section{Test Vehicle Setup: DEEVA}
 
