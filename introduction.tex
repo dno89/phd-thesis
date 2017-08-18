@@ -3,17 +3,19 @@
 \addcontentsline{toc}{chapter}{\numberline{}Introduction}
 \thispagestyle{empty}
 
-%TODO: add some introduction statements
 This thesis presents the research path I followed during my three years of PhD at the  \href{http://www.unipr.it/}{Università degli Studi di Parma}, working in the \href{http://vislab.it/}{VisLAB} research laboratory.
 
 During these years I worked on different technologies that enable the possibility of autonomous driving.
 I contributed to the development of different levels of autonomy on three robotic car platforms, facing both the theoretical and practical development challenges of this research.
 
-The following introduction frames the problem of autonomous driving into a context that sustain the decisions made about the many-choices faced when approaching this problem; these choices had a profound impact and delineated the development of my research.
+The focus of my work is {\em autonomous navigation} and covers the problem of detecting the navigation reference from sensors and actually driving the car on that reference in compliance with the road rules.
+The results of this work, validated with the latest VisLAB's autonomous vehicle, are presented.
 
-The next chapters introduce the three main functions relevant to autonomous driving, namely perception, fusion and decision, and analyze the work and results obtained in those areas.
+The following introduction frames the problem of autonomous driving into a context that sustain the decisions made about the many-choices faced when approaching the problem of autonomous driving; these choices had a profound impact and delineated the development of my research.
 
-\section{Why Autonomous Driving}
+%The next chapters introduce the three main functions relevant to autonomous driving, namely perception, fusion and decision, and analyze the work and results obtained in those areas.
+
+\section{Why autonomous driving}
 \label{why_ad}
 
 {\em Autonomous driving}, AD for short, refers to the ability of a particular vehicle, usually called {\em autonomous vehicle} (AV), to carry out driving tasks with potentially limited human supervision.
@@ -53,7 +55,7 @@ Based on this consideration, a new paradigm of personal mobility is possible: co
 A case study in Singapore suggests that this paradigm is a financially convenient alternative to the classic transportation model reducing the number of vehicle up to 1/3 \cite{Spieser2014}. %would yield  a sharing factor up to 10, this would greatly reduce the number of vehicle circulating on the road with consequent benefits in term of management cost, traffic
 
 
-\section{Brief History of Autonomous Driving}
+\section{Brief history of autonomous driving}
 
 The idea of a ``driverless'' car dates back to the 20's.
 It was 1925 when Houdina Radio Control Co. equipped a car with radio communication and publicly demonstrated a drive in New York's street with no one on board \cite{TIME}.
@@ -154,7 +156,7 @@ Later the same year, Daimler R\&D made a Mercedes-Benz S-class drive autonomousl
 In the following years the number of research projects and demonstrations grows exponentially.
 Notably in 2014 Google unveils some prototypes of AV and the research project, secretly started in 2009, continues as Waymo in 2016 \cite{WAYMO}, figure \ref{img:googleav}.
 In 2015 Tesla Motors introduces the Autopilot capability, enabling full autonomy in favorable conditions \cite{TESLA}.
-2016 sees the introduction of AV fleets in Pittsburgh by UBER and in Singapore by nuTonomy, two new startups  born in this autonomous vehicle spring.%, leader in the AD development.
+2016 sees the introduction of AV fleets in Pittsburgh by UBER and in Singapore by nuTonomy, two new startups  born out of this increasing interest toward AD.% in this autonomous vehicle spring.%, leader in the AD development.
 \begin{figure}[h]
 	\centering
 	\includegraphics[width=\textwidth]{intro/googleav}
@@ -165,7 +167,7 @@ It is now evident that the financial interest in this technology, and the conseq
 These years are exciting times for the AD research and the final goal seems, like never before, really at hand.
 
 \FloatBarrier
-\section{The Different Levels of Autonomy}
+\section{The different levels of autonomy}
 
 Over the years, the term {\em autonomous vehicle} has been used in a somewhat ambiguous way and the  previously given definition ( ``[\dots] carry out driving tasks with potentially limited human supervision'') is intentionally vague to account for the many shades of meaning attributed to it.
 
@@ -222,7 +224,7 @@ Level & Operational Autonomy & Environment Monitoring & Mode\\\hline
 Of course these categories are not perfectly separated and there can be applications that are hybrids of different levels.
 
 \FloatBarrier
-\section{Introduction to Autonomous Vehicles}
+\section{Introduction to autonomous vehicles}
 
 In the context of this thesis, Autonomous Vehicle (AV for short) is the term used to indicate any robotic-car platform used to develop/deploy autonomous driving.
 The terms {\em agent} and {\em robot} will also be used when referring to AV.
@@ -235,9 +237,15 @@ Like any agent of this sort, the AV need to perform the following operations:
 	\item act accordingly.
 \end{itemize}
 These operations define the three main functional area for AD: {\em perception}, {\em data fusion} and {\em planning}.
-%TODO: add amazing figure
-They also requires support from some sort of specialized hardware, always present in AV.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\textwidth]{intro/perc_df_path}
+	\caption[AV main functions]{AV main functions: perception, data fusion and planning.\label{img:perc_df_path}}
+\end{figure}
+As indicated in figure \ref{img:perc_df_path}, the main data flow goes from perception to data fusion and, from there, to planning (solid arrows).
+It's anyway appropriate to include also feedback connections (dashed arrows) because the data fusion might switch focus given the future actions and the perception might use data like the refined vehicle attitude.
 
+To perform these functions the AV also requires some additional hardware.
 The functionalities and hardware are the focus of the next sections.
 
 \subsection{Perception}
@@ -252,7 +260,7 @@ Secondly there are road infrastructures that change state over time, like traffi
 Finally, to achieve the higher levels of autonomy, the car must properly react to unexpected conditions, being that road work, traffic policemen or roadblocks.
 Moreover, since maps are not always viable, also the perception of the road geometry and topology is of great interest, along with street sign and other road features.
 
-\subsection{Data Fusion}
+\subsection{Data fusion}
 
 Data fusion refers to the process of aggregating data coming from different sources to extrapolate a richer representation.
 This operation, also called {\em scene understanding}, has the general goal of providing an estimate of the most-likely state of the world and agent.
@@ -288,7 +296,7 @@ In particular, with the recent advancement in machine learning a new paradigm ha
 This paradigm is based on a single neural network that computes driving command directly from camera images \cite{DBLP:journals/corr/BojarskiTDFFGJM16, Pomerleau:1989:AAL:89851.89891}.
 Although this represent a significant advance in the field, such a system is not suited for real applications because it offers little insight on its internal behavior, limiting the possibility of tuning and fixing undesired results.
 
-\section{Autonomous Vehicle Hardware}
+\section{Autonomous vehicle hardware}
 
 Cars are historically designed to be driven by humans.
 To support AD, some form of specialized hardware is needed; this can be divided in three different categories: {\em sensors}, {\em computing hardware} and {\em drive-by-wire}.
@@ -302,11 +310,11 @@ We can divide sensors in two categories: {\em proprioceptive}, that give informa
 Exteroceptive sensors are the primary mean for the vehicle to perceive the world around.
 They feed the input to the perception system in forms of images, scans or echoes.
 
-Cameras, figure \ref{}, observe the surrounding capturing images that can be processed.
+Cameras observe the surrounding capturing images that can be processed.
 Images are a very rich representation of the world, but this dense information is typically hard and expensive to process.
 They need an appropriate quantity of light to work properly, so they're sensitive to scarcity (e.g. night, tunnels, etc.) or excess (e.g. sun blinding) of light.
 
-LIDAR\footnote{LIght Detection And Ranging}, also called laser scanner, measure the distance of objects using a revolving laser beam (figure \ref{}).
+LIDAR\footnote{LIght Detection And Ranging}, also called laser scanner, measure the distance of objects using a revolving laser beam.
 They provide scans containing the distance given the horizontal and vertical angle of the beam.
 The information is poor in semantic, but the distance are measured with great precision and accuracy.
 Being active sensors, they're also relatively insensitive to light condition.
@@ -337,7 +345,7 @@ Finally the car itself usually provide some odometry information, like speed com
 
 
 
-\subsection{Computing Hardware}
+\subsection{Computing hardware}
 
 For the functions of perception, data fusion and planning to take place, the car need some form of computing hardware.
 Usually one or more PC are present on board, but the actual hardware really change from vehicle to vehicle.
@@ -345,7 +353,7 @@ For example, in the case of \cite{DBLP:journals/corr/BojarskiTDFFGJM16} the car 
 
 For the future of AV, it's commonly agreed that the computing will be performed on some specialized hardware, reducing encumbrance and power consumption.
 
-\subsection{Drive-By-wire}
+\subsection{Drive-by-wire}
 
 The driving devices present on cars, steering wheel and throttle/brake, are designed to be operated by humans.
 To let a computer drive the car, some form of interface is necessary: the drive-by-wire.
@@ -361,7 +369,7 @@ natively support operation of steering and gas/brake via electronic signals.
 These systems are currently used to implement ADAS and, with little modification, are suitable also for AD. 
 
 \FloatBarrier
-\section{Ways to Autonomous Driving}
+\section{Ways to autonomous driving}
 
 As previously mentioned, there are many ways to tackle AD depending on the context in which the problem is framed.
 Each context imposes different hardware choices and limitations that greatly affect the requirements and development of the perception, data fusion and planning systems.
@@ -374,12 +382,12 @@ Following \cite{FRAZZOLIICVSS17}, the AD applications are analyzed considering s
 \end{figure}
 The top-right corned of this diagram corresponds to the NHTSA level 5 (full autonomy everywhere) and it's presumably the ultimate goal of AD research.
 
-The next two sections presents the two major contrasting path to level 5: the one followed by startups and by OEM.
+The next two sections presents the two major contrasting path to level 5: the one followed by startups and by carmakers/OEM.
 Their approach is antithetic because the scope of the problem is entirely different.
 Ultimately the approach followed by VisLAB is presented, an hybrid that blends elements from the other two.
 
 
-\subsection{Startup's Way}
+\subsection{Startup's way}
 
 The newborn startups, sometimes generated from the academia, are the leading edge in terms of achieved automation.
 Examples of such startups are Waymo \cite{WAYMO}, nuTonomy \cite{NUTONOMY} and Uber ATG \cite{UBER}.
@@ -389,7 +397,7 @@ This vision enables the mobility-on-demand paradigm, capturing the benefits of c
 From the financial perspective it also justifies the use of expensive hardware since the vehicle is company owned.
 Moreover, the service can be deployed in limited areas and suspended in case of adverse condition, limiting the requirements for the initial deployment.
 
-Since full autonomy (level $\ge 4$) is essential to pursue this way, the startups take advantage of the advanced hardware they can deploy and their effort is directed toward expanding the scope of level 4 platforms.
+Since full autonomy (level $\ge 4$) is essential to pursue this way, the startups take advantage of the advanced hardware they can use and their effort is directed toward expanding the scope of level 4 platforms.
 
 Their research path is thus summarized in figure \ref{img:lsg_startup}.
 \begin{figure}[h]
@@ -398,7 +406,7 @@ Their research path is thus summarized in figure \ref{img:lsg_startup}.
 	\caption[Startup way to AD]{Startup way to AD. They work toward expanding the scope of full autonomous platforms.\label{img:lsg_startup}}
 \end{figure}
 
-\subsection{Carmaker \& OEM's Way}
+\subsection{Carmaker \& OEM's way}
 
 On the opposite side, carmakers and OEM\footnote{Original Equipment Manufacturer, the original producers of vehicles' components.} see the AV as a product.
 This could mean actually having driverless-car for sale or selling AD as an optional feature on selected car models.
@@ -414,7 +422,7 @@ For these reasons, the research effort from these companies is directed toward i
 
 Achieving high level of automation using low-cost components requires to solve additional challenges and is inherently harder compared to the case with no cost limitations.
 
-\subsection{VisLAB's Way}
+\subsection{VisLAB's way}
 
 Both the presented ways are viable research paths to AD, each justified by the relative problem context.
 They represent quite opposite approaches and intermediate solutions are also valid.
@@ -429,10 +437,10 @@ Summarized in figure \ref{img:lsg_vislab}, the research path worked in both the 
 	\caption[VisLAB's path to AD]{VisLAB adopted an intermediate solution toward AD, delivering high automation using only automotive hardware.\label{img:lsg_vislab}}
 \end{figure}
 
-As already mentioned, using low cost/automotive hardware poses additional challenges to be solved.
+As already mentioned, using low cost/automotive hardware poses additional problems to be solved.
 The next sections will highlight the major challenges and the way they affected the development of my research.
 
-\subsubsection{Allowed Sensors}
+\subsubsection{Allowed sensors}
 
 A big restriction concern the actual sensors the vehicle can mount.
 
@@ -446,7 +454,7 @@ As a result, the precise 3D measurements of LIDAR are not available.
 This information can be recovered sparsely using RADAR or in a dense manner with stereo-camera technology.
 The major impact of this limitation regards obstacle detection.
 
-\subsubsection{Localization and Maps}
+\subsubsection{Localization and maps}
 
 A typical solution to the vehicle localization problem is to use a precise INS that combines GNSS and IMU (e.g. PINPOINT\footnote{http://torc.ai/pinpoint/} and OxTS\footnote{http://www.oxts.com/}).
 Those platforms provide an accurate and smooth absolute localization, but are typically very expensive and thus not viable in our scope.
@@ -456,7 +464,7 @@ While it's hard by itself to guarantee a high precision due to detection noise, 
 For these reason we generally don't want to rely on precise global localization.
 The absence of global positioning, also negate the possibility of using mapped road paths as a navigation reference.
 To have a consistent driving it's therefore necessary for the AV to perceive the road path using the on-board sensors.
-This problem will be covered in more details in the following chapters.
+This problem motivates my work in road-path detection and estimation and will be covered in more details in the following chapters.
 
 %To enable a high level of automation, the use of map is mandatory.
 %They provide information about the street network and road topology.
@@ -472,15 +480,161 @@ This problem will be covered in more details in the following chapters.
 %These requirements can be met at the same time using a precise INS that combines GNSS and IMU (e.g. PINPOINT\footnote{http://torc.ai/pinpoint/} and OxTS\footnote{http://www.oxts.com/}).
 %These platforms provide accurate and smooth absolute localization and 3
 
-\subsubsection{Computation Power}
+\subsubsection{Computation power}
 
 The cost and power consumption limits cast severe limitations also on the available computing power.
-While the prototype vehicle can be equipped with regular PC, extra caution must be taken during algorithms' development in perspective of moving to low-power platforms.
+While the prototype vehicle can be equipped with regular PC, extra caution must be taken during algorithms development in perspective of moving to low-power platforms.
 
 For this reason, computational efficiency will be a major concern throughout this thesis.
 This limitation had a big impact especially in the development of the planning system, a function that's notoriously computation hungry.
 
-\section{Test Vehicle Setup: DEEVA}
+\FloatBarrier
+\section{Test vehicle setup: DEEVA}
+
+The work presented in this thesis has been implemented, tested and validated on an actual autonomous vehicle: DEEVA \cite{DEEVA}.
+
+DEEVA,figure \ref{img:DEEVA}, is the latest AV platform developed at VisLAB and represents a significant effort toward {\em automotive-compatible} robotic cars. 
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\textwidth]{intro/DEEVA}
+	\caption[DEEVA autonomous vehicle]{The latest VisLAB's autonomous vehicle: DEEVA.\label{img:DEEVA}}
+\end{figure}
+Based on a AUDI A4, this car is equipped with sensors,computers and drive-by-wire to support AD development.
+
+The major distinctive feature of this platform is that all the sensors and additional hardware have been seamlessly integrated and, as the picture shows, the overall look is one of a regular car. 
+The next sections describe the hardware installed in this platform.
+
+\subsection{Sensors}
+
+DEEVA, being a prototype, has a large number of sensors that provide total coverage of the environment, redundancy and act as a ground truth during the development process.
+
+A peculiar trait is the presence of 26 cameras, organized in 13 stereo couple placed in the positions indicated by thew gray boxes in figure \ref{img:deeva_full_sensors}.
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=\textwidth]{intro/deeva_full_sensors}
+	\caption[Sensors position on DEEVA]{Sensor suite on DEEVA: 13 stereo couples (gray boxes), 4 laser scanners (red boxes) and radar (green box).\label{img:deeva_full_sensors}}
+\end{figure}
+
+Image \ref{img:deeva_fov} shows the field of view (FOV) of the installed cameras, divided in near (\ref{img:deeva_near_fov}) and far (\ref{img:deeva_far_fov}).
+\begin{figure}[h!]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+        \includegraphics[width=\textwidth]{intro/deeva_near_fov}
+        \caption{Near cameras FOV}
+        \label{img:deeva_near_fov}
+    \end{subfigure}
+    ~ %add desired spacing between images, e. g. ~, \quad, \qquad, \hfill etc. 
+      %(or a blank line to force the subfigure onto a new line)
+    \begin{subfigure}[b]{\textwidth}
+        \includegraphics[width=\textwidth]{intro/deeva_far_fov}
+        \caption{Far cameras FOV}
+        \label{img:deeva_far_fov}
+    \end{subfigure}
+    \caption[DEEVA's cameras FOV]{Field of view of cameras installed on DEEVA.\label{img:deeva_fov}}
+\end{figure}
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=\textwidth]{intro/deeva_camera_lidar}
+	\caption[Cameras and LIDARs on DEEVA]{Final integration of cameras and LIDARs.\label{img:deeva_camera_lidar}}
+\end{figure}
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=\textwidth]{intro/deeva_front_rack}
+	\caption[DEEVA's front camera rack]{The frontal camera rack. It provides medium and far range image coverage.\label{img:deeva_front_rack}}
+\end{figure}
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=\textwidth]{intro/deeva_mirror}
+	\caption[DEEVA's mirror]{The mirror integrates 4 cameras: two fish-eye camera for lateral view and two long range, rear facing cameras.\label{img:deeva_mirror}}
+\end{figure}
+
+Beyond cameras, DEEVA mounts 4 LIDAR that cover the front and the back of the vehicle, as indicated by the red boxes in figure \ref{img:deeva_full_sensors}.
+Their primary use is as ground truth for some perception algorithms, mainly obstacle detection.
+
+A long-range RADAR is installed in the front of the vehicle, indicated by the green box in figure \ref{img:deeva_full_sensors}.
+This RADAR is used for long-range vehicle detection and high speed adaptive cruise control.
+
+Images \ref{img:deeva_camera_lidar},\ref{img:deeva_front_rack} and \ref{img:deeva_mirror} show the final look of sensors integration.
+
+Finally, the car install an high precision INS platform that provides global positioning with an accuracy of few centimeters.
+This is used as a ground truth for the vehicle localization.
+
+\subsection{Computing hardware}
+
+To process the huge stream of data coming from the 26 cameras, the entire trunk is devoted to host the computational backbone of the car, figure \ref{img:deeva_computer}.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\textwidth]{intro/deeva_computer}
+	\caption[DEEVA's computing hardware]{DEEVA's computing hardware: up to 20 PC connected with 3 switches.\label{img:deeva_computer}}
+\end{figure}
+
+Up to 20 industrial-grade PC are installed in four racks.
+The communication between computers and sensors is supported by 3 Gigabit Ethernet switches.
+The overall network architecture is shown in figure \ref{img:deeva_net_arch}.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\textwidth]{intro/deeva_net_arch}
+	\caption[DEEVA's network architecture]{DEEVA's network architecture.\label{img:deeva_net_arch}}
+\end{figure}
+This hardware architecture obviously impact also the software design that must distribute the computation among different nodes.
+
+\subsection{Drive by wire}
+
+DEEVA is equipped with the AEVIT RPV drive by wire system.
+The main components are the external mechanical actuators intended to operate the steering wheel and the gas/brake pedals.
+
+Image \ref{img:deeva_aevit_steering} highlights the actuator installed in the steering column.
+The electric engine is integrated inside the column and the yellow ball marks the device to engage/disengage the mechanical coupling.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\textwidth]{intro/deeva_aevit_steering}
+	\caption[Steering wheel actuator]{Steering wheel actuator.\label{img:deeva_aevit_steering}}
+\end{figure}
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\textwidth]{intro/deeva_aevit_gb}
+	\caption[Gas/brake pedals actuator]{Gas/brake pedals actuator.\label{img:deeva_aevit_gb}}
+\end{figure}
+
+The gas and brake pedals are operated by another mechanical actuator, shown in image \ref{img:deeva_aevit_gb}.
+
+
+All actuators are fail-safe with redundant electric engine and can be operated via CAN interface.
+Set-points commands for steering and gas/brake are expected to be received at 50Hz, otherwise the system trigger a stop-state applying a configurable brake.
+
+Also the gear shift is replaced by a control panel, shown in figure \ref{img:deeva_aevit_panel}, that allows the gear to be controlled by both human drivers and computers.
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\textwidth]{intro/deeva_aevit_panel}
+	\caption[AEVIT control panel]{AEVIT control panel.\label{img:deeva_aevit_panel}}
+\end{figure}
+
+
+\FloatBarrier
+\section{Scope of work}
+
+This introduction delineated the context of my research.
+
+First, solid motivations for the interest in {\em autonomous driving} are given, providing also an historic perspective on the research evolution.
+
+Secondly, a general introduction to {\em autonomous vehicles} is presented, detailing the main functions such vehicles must execute and the hardware employed to support those functions.
+
+Thirdly, the impact of the intended solution scope on the research path is outlined, highlighting the direction pursued by the VisLAB research laboratory.
+
+Lastly, the test vehicle DEEVA is introduced, being this the validating platform for the outcome of my research.
+
+The focus of this work is autonomous navigation, meaning the detection of the road path from the sensory input, the stable estimation of the path geometric position and the planning process to drive the car on the reference.
+This problem spans over the three main function of autonomous vehicles and it's of paramount importance to enable autonomous driving.
+In figure \ref{img:map_work} the components derived form this work are indicated in green.
+
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\textwidth]{intro/map_work}
+	\caption[Components derived from this work]{The components derived from this work are highlighted in green.\label{img:map_work}}
+\end{figure}
+
+
+
 
 
 
