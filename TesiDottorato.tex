@@ -108,13 +108,58 @@
 \usepackage{graphicx}
 \usepackage{subcaption}
 \usepackage{float}
+\usepackage{amsmath}
+\usepackage{amssymb}
 
 
 \hypersetup{%
   colorlinks=true
 }
 
-\newcommand*{\align}[2]{\multicolumn{1}{#1}{#2}}
+% my fucking commands
+%\newcommand*{\align}[2]{\multicolumn{1}{#1}{#2}}
+\newcommand{\me}{\mathrm{e}}
+\newcommand{\relu}{\text{ReLU}}
+\newcount\colveccount
+\newcommand*\colvec[1]{
+        \global\colveccount#1
+        \begin{pmatrix}
+        \colvecnext
+}
+\def\colvecnext#1{
+        #1
+        \global\advance\colveccount-1
+        \ifnum\colveccount>0
+                \\
+                \expandafter\colvecnext
+        \else
+                \end{pmatrix}
+        \fi
+}
+
+\DeclareMathOperator{\atan2}{Atan2}
+\DeclareMathOperator{\sgn}{sgn}
+\newcommand{\argmin}{\operatornamewithlimits{argmin}}
+
+%sub and superscript in normal text
+\newcommand{\super}[1]{\ensuremath{^{\textrm{#1}}}}
+\newcommand{\sub}[1]{\ensuremath{_{\textrm{#1}}}}
+\newcommand{\ca}[1]{\ensuremath{\mathcal{#1}}}
+\newcommand{\bb}[1]{\ensuremath{\mathbb{#1}}}
+
+\providecommand{\norm}[1]{\lVert#1\rVert}
+\providecommand{\abs}[1]{\lvert#1\rvert}
+
+\newcommand{\travirg}[1]{ ``#1'' }
+\newcommand{\deriv}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\of}[1]{ \left(#1\right) }
+\newcommand{\inv}[1]{ {#1}^{-1} }
+\newcommand{\set}[1]{ \left\{#1\right\} }
+\newcommand{\R}{\mathbb R}
+\newcommand{\Matrix}[2]{\left[ \begin{array}{#1}#2\end{array} \right] }
+\newcommand{\Stack}[2]{\begin{array}{#1}#2\end{array}}
+\newcommand{\imagewidth}{\textwidth}
+\newcommand{\normal}[2]{N\left({#1},#2\right)}
 % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % %
 
 \begin{document}

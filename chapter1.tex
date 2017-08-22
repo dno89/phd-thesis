@@ -1,0 +1,395 @@
+\chapter{Perception: Lane Detection}
+\thispagestyle{empty}
+
+{                                               %Eventuale citazione
+\flushright\footnotesize
+\textit{Citazione (l1)}\\
+\textit{Citazione (l2)}\\
+\vspace{0.2cm}
+\textrm{-- Autore Citazione}\\
+\vspace{1.0cm}
+}                                               %Fine Eventuale citazione
+
+
+\section{State of the art}
+
+Lane detection is an important component for both autonomous vehicles and advanced safety systems.
+A big advancement came with the DARPA Grand Challenge and Urban Challenge and, in the latest years, it received a lot of attention also from automotive companies since it is the key to ADAS\footnote{Advanced Driving Assistance System} like {\em lane departure warning}\cite{LDW} and {\em lane keeping assistance}\cite{LKA}.
+While many approaches propose fusion of LIDAR and camera images \cite{7988188,Huang2009,4621318}, I restrict my attention to methods based solely on images for the reasons explained in the introduction.
+
+In \cite{5548028} the authors perform lane detection through lane markings detection and propose a two-steps method composed of a detection phase and a tracking stage.
+First, the camera image is transformed using the IPM\cite{Mallot1991} and the {\em dark-light-dark} patterns are highlighted \cite{1689603}. 
+The resulting points are clustered together and approximated with continuous piece-wise linear functions.
+
+Secondly, the new poly-lines are confronted with the tracked lane markings to produce new candidate and perform expansion operations to join pertinent non-connected components.
+
+Finally the candidates are assigned a score and a threshold is used to produce the final result.
+Figure \ref{img:lmd} shows some example of obtained results.
+\begin{figure}[h!]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/ld1}
+        \caption{Urban environment}
+    \end{subfigure}
+    ~ %add desired spacing between images, e. g. ~, \quad, \qquad, \hfill etc. 
+      %(or a blank line to force the subfigure onto a new line)
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/ld2}
+        \caption{Queued vehicles}
+    \end{subfigure}
+    \caption[Lane marking detection results]{Lane marking detection results.\label{img:lmd}}
+\end{figure}
+
+A more recent approach \cite{7995766} for a {\em collision warning system} integrates the disparity image to improve the results of lane markings detection.
+The processing is based on IPM, but the transformed image is thresholded removing the area relative to the obstacles detected using the disparity information.
+
+This thresholded IPM is processed with a Sobel filter to highlight the edge of the lane markings.
+Hough transform is then applied to detect the dominant line and, from there, additional ROI are proposed in the Hough image to extract the other markings.
+Image \ref{img:cws} shows some results.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap1/cws}
+    \caption{Final results for the collision warning system.\label{img:cws}}
+\end{figure}
+%TODO: add more examples of state of the art?
+
+\FloatBarrier
+\section{Limitations of classic lane detection}
+
+As can be deduced from the state of the art, the basic approach for lane detection in images hasn't changed much since 2010 and it's based on lane marking detection.
+This exposes a fundamental limitation: the approaches are tied to the actual presence of the lane markings in the image.
+There are however many practical cases of interest in which the markings are poorly visible or missing altogether.
+Newly paved or old roads are a good examples of common situation with missing road markings (image \ref{img:missing_lm}).
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap1/missing_lm}
+    \caption{Missing lane markings on a old road.\label{img:missing_lm}}
+\end{figure}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap1/blacked_lm}
+    \caption{Left mark blacked by the guardrail shadow.\label{img:blacked_lm}}
+\end{figure}
+Image \ref{img:blacked_lm} shows an example of extreme shadow contrast that blacken the left marking.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap1/lm_ref}
+    \caption[Sun reflection]{Sun's reflection can wipe the marks from the image.\label{img:lm_ref}}
+\end{figure}
+Reflections can be another source of problems, like in picture \ref{img:lm_ref}.
+Note, however, that in this case the image is not completely white and still contains the information about the course of the road.
+
+Even when the markings are present, there is another problem in these approaches: the total lack of semantic in the detection process.
+\begin{figure}[h!]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/lm_md1}
+        \caption{Original image.}
+    \end{subfigure}
+    ~ %add desired spacing between images, e. g. ~, \quad, \qquad, \hfill etc. 
+      %(or a blank line to force the subfigure onto a new line)
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/lm_md2}
+        \caption{Wrong detection on the right mark.}
+    \end{subfigure}
+    \caption[Lane marking mis-detection]{The pattern on top of the right curb is clearly stronger than the actual lane marking.\label{img:lm_md}}
+\end{figure}
+Not every dark-light-dark pattern, or straight white line, in the image is a marking.
+In image \ref{img:lm_md} there is an example of misdetection due to the fact that the top of the curb offers a dark-light-dark pattern much stronger than the one of the real marking.
+
+For us human, the task of detecting those markings is trivial because we're familiar with the road environment and we put a lot of prior knowledge and semantic in the process.
+While the tracking phase and some hand-designed rules try to tackle this problem, they are somehow heuristic and can fail to achieve the intended result. %there are always cases that bypass those rules.
+
+A further limitation is due to the fact that, like in \cite{7995766}, many approaches constrain the markings to fit a particular continuous model.
+Beyond straight line, which is very restrictive, other popular models are polynomials, clothoids and splines.
+The model choice is always a compromise between expressive power and noise rejection.
+The problem is that very restrictive models can fail to represent some topologies of interest, while models that are too expressive often surrender to the noise in the detection.
+
+To overcome these limitations, the idea is to use a tool able to capture the semantic of the image and that doesn't impose model restrictions: {\em deep learning}.
+Deep learning is a field of {\em machine learning} that received a steadily increasing attention due to the long story of successes in almost every branch of computer science.
+Image classification, image captioning, image segmentation, machine translation, speech recognition, speech synthesis and game playing are just some examples of applications where deep learning established the state-of-the-art performance.
+There exist an exhaustive literature on deep learning applications and for a complete reference see \cite{Goodfellow-et-al-2016}.
+
+The following section describes how this flexible tool has been employed to achieve reliable lane detection.
+
+\FloatBarrier
+\section{CenterNET}
+
+The main limitations of the classic approaches to lane detection, are related to the use of lane markings as indicators.
+They represent the most obvious hand-designed feature for such problem, and one that should be easily identified in the image.
+They're not, however, the only indicator of the road lanes and there are other visual features that could help in the process.
+For this reason, the ability of CNN\footnote{Convolutional Neural Network} to automatically learn the relevant features present in the input is very valuable.
+Convolutions are the standard way to process images in neural networks, and they laid the foundations of modern image processing \cite{4a6fcfbca1a948488297d21dd3a0835e}.
+
+Leveraging a CNN architecture, the CenterNET, which stands for Centerline NETwork, has been designed to predict the position of the ego-lane center in the image.
+The following presents the detail of such application.
+
+\subsection{Dataset}
+
+Deep learning application are known to be data hungry: to properly exploit the high capacity of the model, a big set of labeled examples is needed.
+Manual labeling is a very expensive and time consuming process.
+For this reason, CenterNET is designed to be compatible with training data produced through a semi-automatic annotation process.
+
+The choice of predicting the {\em center} of the ego lane, comes with a twofold advantage.
+First, the position of the center is the most relevant information for what concern the lane estimation and navigation tasks.
+The width of the lane can be easily recovered from ADAS maps or deduced from the lane markings, when available. %TODO: weak claim, without the knowledge that the planner takes the center as input.
+Secondly, the position of the center can be recorded just driving the car in the middle of the road.
+
+Projecting the future position of the car on the current image, enables the production of annotated examples in a very cheap and fast way.
+% t avg annotazione = 7ms
+To compare this semi-automatic annotation with manually labeled examples, given that both solutions require ``car time'' to record the image, the system takes 7ms to process a sample while a fast human annotator requires 4--5s.
+The actual annotation time is about 650x faster and even the quantity of images annotated with the same amount of ``car-time'' can be 2--3x as will be detailed later.
+%
+This is the key that enabled the readily deployment of accurate lane detection with CenterNET.
+
+\subsubsection{Input and output}
+
+The input to the network is a gray-scale image of the road as seen by the vehicle.
+The image comes from the right camera of the FFN (Far Front Narrow) stereo couple installed on DEEVA.
+\begin{figure}[h!]
+    \centering
+    \begin{subfigure}[b]{0.42\textwidth}
+        \includegraphics[width=\textwidth]{cap1/ffnr_far}
+        \caption{Position of the camera.}
+    \end{subfigure}
+    ~ %add desired spacing between images, e. g. ~, \quad, \qquad, \hfill etc. 
+      %(or a blank line to force the subfigure onto a new line)
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/ffnr_close}
+        \caption{Closeup.}
+    \end{subfigure}
+    \caption[Right camera of the FFN couple]{The right camera of the FFN stereo couple is used to acquire the images in the dataset.\label{img:ffnr}}
+\end{figure}
+Figure \ref{img:ffnr} shows the position of the camera, behind the windshield, facing the road ahead.
+The camera is an {\tt IDS UI-5242LE-C-MB} with an {\tt e2V EV76C560ACT 1/1.84"} CMOS optical sensor and 12Mpixel 8mm lens.
+An example of image produced by the camera is in figure \ref{img:FFNR_example}.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap1/FFNR_example}
+    \caption[Example image]{Example of image coming from the FFN-Right camera.\label{img:FFNR_example}}
+\end{figure}
+The lens distortion is assumed to be removed with the appropriate LUT\footnote{LookUp Table} \cite{PARK20011199}.
+
+To reduce the computational cost, the original 1280x880 pixels image is down-sampled to the size of 300x200 and, to focus the processing on the road, the top 100 rows are discarded, reaching the final size of 300x100.
+Image \ref{img:cn_trans} show the initial image, the intermediate down-sampled image and the final cropped result.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn_original}
+        \caption{Original image.}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=0.23\textwidth]{cap1/cn_ds}
+        \caption{Downsampled version.}
+    \end{subfigure}
+
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=0.23\textwidth]{cap1/cn_final}
+        \caption{Final cropped image.}
+    \end{subfigure}
+    \caption[Transformation process of the original image]{Transformation process of the original image to obtain the final input for CenterNET.\label{img:cn_trans}}
+\end{figure}
+This image if the final input fed to the network.
+
+The intended output of the network is the position, in the image, of the ego-lane center.
+Once the image projection of the center is computed, the label contains, for each row with a projected point, the normalized horizontal coordinate of such point.
+The coordinate are expressed in the interval $[0,1]$ with 0 being the left and 1 the right side of the image.
+
+Image \ref{img:final_sample} shows a final training sample with the label overlaid.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap1/final_sample}
+    \caption{Final CenterNET sample with overlaid annotation.\label{img:final_sample}}
+\end{figure}
+
+\subsubsection{Semi-automatic annotation}
+
+To develop this semi-automatic annotation I leveraged the availability of the car position ground truth through the high precision INS installed on DEEVA.
+The described operations are performed in post-processing on the data recorded with our integration framework GOLD \cite{4444184}.
+
+The process requires what I call a ``annotation lap'' in which the car is driven along the intended road, staying in the approximate middle of the lane.
+Note here that, since this is made by a human driver, the recorded track will not be at the exact center of the lane.
+To account for this imprecision, multiple annotation laps are taken for every recording session in such way that the multiple small variations from the true center will compensate each other.
+One thing to be noted here, since multiple annotation laps can be taken for each recording session, and they express the centerline position in a global fixed reference system, every run can be processed with all the annotation laps.
+This doesn't just compensate for annotation inaccuracies, but it also means that $N$ annotation laps will provide $N$x valid number of samples for the same amount of car time.
+
+%TODO: add equations??
+The annotation lap provides the GPS coordinate of the center of the vehicle ego-lane.
+The INS is also used to know the exact position at which every image is taken, figure \ref{}.
+To proceed with the point projection, another important ingredient is needed: an accurate camera calibration.
+The FFN-Right camera is supplied with intrinsic and extrinsic calibration parameters\cite{Hartley2004}.
+The calibration of the camera provides access to the projection matrix $\mathbf{K} \in \mathbb{R}^{3\times 3}$ and the coordinate conversion $\mathbf{T} \in \mathbb{R}^{3 \times 4}$.
+Both matrices work in homogeneous coordinate\cite{wilczynski1921projective}, $\mathbf{T}$ transform the coordinates of point expressed w.r.t. the INS (which is the reference point for the extrinsic calibration) to the camera reference frame (losing the trailing `1' which is irrelevant for the following transformation), while $\mathbf{K}$ applies the projection equations obtaining the image coordinate of the given world point.
+\cite{MEDICIGEOMETRY} provides an extensive coverage on the subject of calibration and projection matrices.
+Image \ref{} shows the reference systems involved and figure \ref{} provides a schematic summary of the projection process.
+
+For every image to be annotated, the GPS coordinate of the centerline must be converted in the current INS reference frame.
+Th GPS coordinate are give complying with the {\tt WGS84} standard and the conversion is executed through the intermediate transformation to ECEF\footnote{Earth Centered Earth Fixed} coordinate, a Cartesian reference system centered in the Earth's center of mass.
+The conversion from GPS coordinate to ECEF involves the projection on the ellipsoid approximation of the Earth and will be indicated with:
+\begin{equation}
+^\text{ECEF}p = \text{ecef}(^\text{WGS84}p)
+\end{equation}
+The actual equations are well know and can be found in \cite{rogers2003applied}.
+Having the ECEF coordinate of the centerline's points $_\text{ECEF}p_i$ and the current reference point $_\text{ECEF}r$, the relative coordinates are obtained with a simple difference, obtaining $_\text{ECEF}^rp_i$. %roto-translation matrix that express the point coordinate w.r.t. $r$, obtaining the final $^r_\text{ECEF}p_i$.
+To finally recover the canonical ENU\footnote{East North Up, indicating the direction of the X, Y and Z axes respectively.} the coordinates must be rotated about the Z and Y axis of the longitude and latitude angles with the matrix $_\text{ECEF}^\text{ENU}\mathbf{R}$.
+See \cite{rogers2003applied} for a detailed coverage on this topic.
+%One aspect that the relative ENU coordinate fail to capture is the heading of the car and the attitude relative to the ground plane.
+The ENU reference system has the axis aligned with the cardinal direction, so the heading of the car (the angle relative to the North) must be accounted for with a further rotation about the new Z axis with the additional matrix $\bar{\mathbf{R}} \in \mathbb{R}^{3\times 3}$.
+
+For a precise projection, also the attitude of the car relative to the ground plane must be compensated.
+Bump and imperfection in the pavement cause the car to pitch and, when turning, the suspension springs allow the car to have a roll angle.
+The instantaneous rotation angles are also provided by the INS platform  and these new rotations about X and Y are incorporated in the matrix $\bar{\mathbf{R}}$.
+Indicating with $\rho,\theta$ and $\psi$ the roll, pitch and yaw angle respectively, the final form of the matrix $\bar{\mathbf{R}}$ is:
+%\begin{equation}
+%\mathbf{R} = \begin{pmatrix}
+%\cos(\theta)* \cos(\psi) &
+%\cos(\theta) \sin(\psi) &
+%- \sin(\theta)\\
+%
+%\sin(\rho) \sin(\theta) \cos(\psi)- \cos(\rho) \sin(\psi) &
+%\sin(\rho) \sin(\theta) \sin(\psi)+ \cos(\rho) \cos(\psi) &
+%\sin(\rho) \cos(\theta)\\
+%
+%\cos(\rho) \sin(\theta) \cos(\psi)+ \sin(\rho) \sin(\psi) &
+%\cos(\rho) \sin(\theta) \sin(\psi)- \sin(\rho) \cos(\psi) &
+%\cos(\rho) \cos(\theta)
+%\end{pmatrix}
+%\end{equation}
+\begin{equation}
+\begin{array}{ll}
+\bar{\mathbf{R}} =& \left(\begin{matrix}
+\cos(\theta) \cos(\psi) &
+\cos(\theta) \sin(\psi)\\
+
+\sin(\rho) \sin(\theta) \cos(\psi)- \cos(\rho) \sin(\psi) &
+\sin(\rho) \sin(\theta) \sin(\psi)+ \cos(\rho) \cos(\psi)\\
+
+\cos(\rho) \sin(\theta) \cos(\psi)+ \sin(\rho) \sin(\psi) &
+\cos(\rho) \sin(\theta) \sin(\psi)- \sin(\rho) \cos(\psi)
+\end{matrix}\right.
+\\ &
+\left.\begin{matrix}
+- \sin(\theta)\\
+
+\sin(\rho) \cos(\theta)\\
+
+\cos(\rho) \cos(\theta)
+\end{matrix}\right)
+\end{array}
+\end{equation}
+Figure \ref{img:pitch_comp} display a case where a bump cause the car to pitch sensibly, note that without proper pitch compensation the annotation is projected far above the road plane.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+        \includegraphics[width=\textwidth]{cap1/no_pitch}
+        \caption{Centerline projection without pitch compensation.}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap1/pitch}
+        \caption{Centerline projection with pitch compensation.}
+    \end{subfigure}
+
+    \caption[Pitch compensation]{Example of pitch compensation.\label{img:pitch_comp}}
+\end{figure}
+
+Putting everything together, the final transformation is:
+\begin{equation}
+^\text{image}p=\colvec2{u_p}{v_p} = \mathbf{K}\; \mathbf{T} | \bar{\mathbf{R}} \; _\text{ECEF}^\text{ENU}\mathbf{R} \left(\text{ecef}\left(^\text{WGS84}p\right) -\text{ecef}\left(^\text{WGS84}r\right) \right)
+\end{equation}
+where the vertical bar $|$ indicates the extension of the vector to homogeneous coordinate.
+
+With the detailed projection process, all the centerline points in front of the current position are converted in image coordinates until the projection ends outside of the image size.
+Since the projection uses the original camera parameters, it is equivalent to projecting the points in the non-scaled version of the image.
+The horizontal and vertical scale factors $\eta_W$ and $\eta_H$, are applied to the u-v coordinate of the projected points:
+\begin{equation}
+\colvec2{\widetilde{u}_p}{\widetilde{v}_p} = \colvec2{u_p/\eta_W}{v_p / \eta_H}
+\end{equation}
+The final u-coordinate (corresponding to the image column) of the projected points are obtained averaging the values falling in the same row:
+\begin{equation}
+\bar{u} = \left.\frac{1}{n} \sum_{p} \widetilde{u}_p \right| \lfloor\widetilde{v}_p\rfloor = \bar{v}, \quad \bar{v}=0,1,\dots
+\end{equation}
+
+\subsubsection{Input distribution}
+
+One thing that must be taken with extreme care is the distribution over the input images.
+Since the output of this component will influence somehow the driving behavior, there exist the possibility of a catastrophic feedback loop.
+If the CenterNET detects a centerline which is not accurate, the car might react steering toward the incorrect estimated position.
+This can take the camera to see images different than the one shown by the human driver, which is likely to drive close to the center of the lane.
+In turns, the CenterNET is unlikely to properly react to inputs that lay outside the training distribution, so the error will grow resulting in a completely faulty driving behavior.
+This is an example of {\em distribution mismatch}, a well known problem in machine learning applied to agent that can act and modify the environment.
+
+This problem must be taken into consideration and the key to the solution is a smart use of the auto-annotation process.
+Since the same annotation can be used across different recordings, the only run constrained to be driven in the middle is the annotation lap itself.
+The other runs are allowed, encouraged in fact, to explore other point of view within the same lane.
+
+Following this precaution, every recording session captured the same course in multiple ways.
+Other than the annotation lap, other runs are taken driving in the left/right side of the lane or oscillating in the middle in order to provide even extreme angles on the road.
+Figures \ref{img:input_dist} shows the same road from different perspective, as present in the training data.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=0.6\textwidth]{cap1/cn_left}
+        \caption{Car on the left, aligned with the road.}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=0.6\textwidth]{cap1/cn_ll}
+        \caption{Car steering left.}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+       	\centering
+        \includegraphics[width=0.6\textwidth]{cap1/cn_right}
+        \caption{Car on the right, aligned with the road.}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \includegraphics[width=0.6\textwidth]{cap1/cn_rr}
+        \caption{Car steering right.}
+    \end{subfigure}
+
+    \caption[Input distribution]{Examples of different input distributions.\label{img:input_dist}}
+\end{figure}
+
+Driving the car with an offset from the center also prevents the CenterNET to overfit the most likely centerline position, which for the low rows would always be at the center regardless of the shape of the road.
+
+This smart choice for the input distribution stabilize the network and helps the generalization process, as the CenterNET is actually forced to find explanatory cause for the different centerline position.
+The next section describe another technique to further help with stabilizing the network.
+
+\subsubsection{Dataset augmentation}
+
+Dataset augmentation is a popular technique for increasing the training set size and improve the generalization of the network.
+It consist in modifying the training samples in a way that doesn't affect their label (or the effect is know and can be compensated).
+The benefits are twofold.
+First, the overall size of the training set is increased as it contains both the original and the modified samples.
+Secondly, if the modifications don't affect the label, the network should learn to be invariant to the injected perturbations.
+
+I used aggressive dataset augmentation to further stabilize the CenterNET.
+
+The first augmentation technique I used is noise injection.
+Since the noise in the image should not modify the predicted position of the centerline, this simple technique can effectively decrease the network sensibility to small variations in the input.
+Qualitatively, this technique alone was able to appreciably reduce the output oscillations due to the sensor's noise during the actual deployment on the car.
+
+Figure \ref{} shows an example of noise injection.  
+
+Another, more aggressive, augmentation technique I explored is the simulation of ``missing'' image region, overwritten with black squares.
+This perturbation loosely simulate the effect of image occlusion and encourage the CenterNET to exploit the remaining features. % aim to reduce the spurious correlations found in the input data.
+%TODO: report effect of these augmentation techniques.
+ 
+
+
+
+
+
+
+
+
+
