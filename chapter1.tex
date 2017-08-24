@@ -124,6 +124,7 @@ Convolutions are the standard way to process images in neural networks, and they
 Leveraging a CNN architecture, the CenterNET, which stands for Centerline NETwork, has been designed to predict the position of the ego-lane center in the image.
 The following presents the detail of such application.
 
+\FloatBarrier
 \subsection{Dataset}
 
 Deep learning application are known to be data hungry: to properly exploit the high capacity of the model, a big set of labeled examples is needed.
@@ -141,6 +142,8 @@ To compare this semi-automatic annotation with manually labeled examples, given 
 The actual annotation time is about 650x faster and even the quantity of images annotated with the same amount of ``car-time'' can be 2--3x as will be detailed later.
 %
 This is the key that enabled the readily deployment of accurate lane detection with CenterNET.
+
+
 
 \subsubsection{Input and output}
 
@@ -201,7 +204,7 @@ The coordinate are expressed in the interval $[0,1]$ with 0 being the left and 1
 Image \ref{img:final_sample} shows a final training sample with the label overlaid.
 \begin{figure}[h]
     \centering
-    \includegraphics[width=\textwidth]{cap1/final_sample}
+    \includegraphics[width=0.7\textwidth]{cap1/final_sample}
     \caption{Final CenterNET sample with overlaid annotation.\label{img:final_sample}}
 \end{figure}
 
@@ -282,15 +285,16 @@ Indicating with $\rho,\theta$ and $\psi$ the roll, pitch and yaw angle respectiv
 \end{equation}
 Figure \ref{img:pitch_comp} display a case where a bump cause the car to pitch sensibly, note that without proper pitch compensation the annotation is projected far above the road plane.
 \begin{figure}[h]
-    \centering
+    
     \begin{subfigure}[b]{\textwidth}
-        \includegraphics[width=\textwidth]{cap1/no_pitch}
+    	\centering
+        \includegraphics[width=0.7\textwidth]{cap1/no_pitch}
         \caption{Centerline projection without pitch compensation.}
     \end{subfigure}
     
     \begin{subfigure}[b]{\textwidth}
     	\centering
-        \includegraphics[width=\textwidth]{cap1/pitch}
+        \includegraphics[width=0.7\textwidth]{cap1/pitch}
         \caption{Centerline projection with pitch compensation.}
     \end{subfigure}
 
@@ -381,9 +385,173 @@ Qualitatively, this technique alone was able to appreciably reduce the output os
 Figure \ref{} shows an example of noise injection.  
 
 Another, more aggressive, augmentation technique I explored is the simulation of ``missing'' image region, overwritten with black squares.
-This perturbation loosely simulate the effect of image occlusion and encourage the CenterNET to exploit the remaining features. % aim to reduce the spurious correlations found in the input data.
+This perturbation loosely simulate the effect of image occlusion and encourage the CenterNET to exploit the remaining features, an example is supplied in figure \ref{}. % aim to reduce the spurious correlations found in the input data.
 %TODO: report effect of these augmentation techniques.
- 
+
+Finally, to further encourage the use of context beside the lane markings' edges also a Gaussian blur is used as an augmentation technique.
+%TODO: implement and report results
+
+\subsubsection{Statistics}
+
+The generated dataset contains a total of 184059 labeled examples.
+The scenario distribution in the dataset is the following:
+\begin{center}
+\begin{tabular}{| l | c | c |}
+\hline
+\bf Scenario type & \bf \# of examples & \bf relative \%\\\hline
+Rural & 61175 & 33.2\% \\\hline
+Highway & 51737 & 28.1\% \\\hline
+Urban & 49204 & 26.7\% \\\hline
+Ring road & 21466 & 11.7\% \\\hline
+\end{tabular}
+\end{center}
+
+Of this examples, 1929 constitute the test set (about 1\%) with the same scenario distribution.
+Other notable statistics are:
+\begin{center}
+\begin{tabular}{| l | c |}
+\hline
+\bf Feature & \bf relative \% \\\hline
+Left lane & 3.9\% \\\hline
+Nighttime & 1.0\% \\\hline
+\end{tabular}
+\end{center}
+Figure \ref{img:ds_scenario} provides examples for each scenario.
+
+%campus : 3121 + 33
+%fiere-corsia-dx : 53475 + 578
+%fiere-corsia-sx : 7046 + 76
+%parmamia : 44169 + 477
+%parmamia-night : 1861 + 20
+%reggio-calabria : 51221 + 516
+%tange-pr-dx : 21237 + 229
+%test_set : 1929
+%test_tiny : 50
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=0.6\textwidth]{cap1/rural}
+        \caption{Rural.}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=0.6\textwidth]{cap1/highway}
+        \caption{Highway.}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+       	\centering
+        \includegraphics[width=0.6\textwidth]{cap1/urban}
+        \caption{Urban.}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \includegraphics[width=0.6\textwidth]{cap1/ring_road}
+        \caption{Ring road.}
+    \end{subfigure}
+
+    \caption[Dataset scenarios]{Examples of the different scenarios present in the dataset.\label{img:ds_scenario}}
+\end{figure}
+
+\FloatBarrier
+\subsection{Architecture}
+
+The network needs to process an input image to predict the centerline position of the ego-lane.
+The standard way to process images in neural networks is through a series of convolutions, so the CenterNET follows the typical structure of CNN.
+
+The architecture can be roughly divided in two sections: {\em feature extraction} and {\em inference} (figure \ref{}).
+The feature extraction part is composed by a series of convolutions.
+The image is transformed in several features maps with smaller dimension and, at the final stage, a linear feature vector is obtained.
+The inference part takes this feature vector and, using fully connected layers, produces the final output. 
+
+The next sections provide a detailed description of each part.
+
+\subsubsection{Feature extraction}
+
+The feature extraction part is responsible, as the name suggests, for extracting a vector of relevant features from the image.
+This is performed with a series of convolutions that shrink the image, but increase the number of channels.
+This intermediate images are called feature maps and should contain relevant information, preserving the spatial relations.
+
+The usual convolution layer (used for examples in classification tasks) is composed by the convolution, followed by a transfer function and a pooling layer \cite{DBLP:journals/corr/SimonyanZ14a}.
+The pooling layer is used to shrink the image size and, in the case of image classification, provide some translation invariance with respect to the pattern of interest.
+Since CenterNET is not performing classification, but actual detection I decided to exclude pooling layers from the architecture and shrink the image using convolution with strides greater than 1.
+The removal of pooling layers has another practical advantage: it reduces the size of intermediate data the network needs to store.
+Making the network smaller in memory allows bigger batches to be processed at the same time, effectively speeding up the training process.
+
+The results are provided for 2 different variants of feature extraction: {\em Type-I} and {\em Type-II}, detailed in table \ref{} and \ref{} respectively.
+Both Type-I and Type-II include a dropout layer\cite{DROPOUT} to regularize the network.
+
+A comparison is also performed against the results obtained with a VGG-XXX model pretrained on ImageNet, with and without fine tuning.
+
+
+\subsubsection{Inference}
+
+The inference part makes the actual prediction of the centerline position using the extracted feature vector.
+Using fully connected layers, this section contains the vast majority of the network parameters: XX\% for Type-I and YY\% for Type-II.
+
+The basic version of the inference block produces a fixed-size centerline prediction, meaning that the final layer outputs a vector of $N$ values representing the position of the centerline on $N$ rows of the image selected in advance.
+To train such a network, only the training sample containing a label for {\em all} the rows are used.
+Note that the number of rows occupied by the centerline can vary considerably with the scenario.
+The figure \ref{img:cl_diff} show two examples of different centerline length found in urban and highway scenarios.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cl_short}
+        \caption{Urban environment.} %Short centerline in curvy urban environment.}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cl_long}
+        \caption{Highway environment.} %Long centerline in highway environment.}
+    \end{subfigure}
+   
+    \caption[Different centerline length]{Examples of different centerline length due to different scenarios.\label{img:cl_diff}}
+\end{figure}
+Table \ref{} detail the structure of the basic inference structure.
+
+Predicting a fixed-size centerline has the advantage of making the architecture simple and the problem is relatively easy to learn.
+The major drawback is that, at test time, there is no mean to establish if the centerline is actually present in the image row.
+While normal driving condition will, most likely, place the centerline in the image, if the car faces something that's not the road, the network will still make a prediction for the rows selected at training time.
+
+%TODO add adaptive results??
+
+In both variants, to speedup the learning process, batch normalization \cite{BATCHNORM} is applied to the initial feature vector and additional regularization is obtained with another dropout layer.
+
+\FloatBarrier
+\subsection{Training}
+
+\subsubsection{Loss function}
+
+The loss function used to train the CenterNET is a weighted variant of the standard MSE\footnote{Mean Squared Error} loss.
+%The conversion of a detection error in the image to the relative 
+Since the same detection error at different rows corresponds to different errors in the world space, I decided to assign a different weight to every row.
+In particular, the top rows of the image correspond to road points that are further away, so they're assigned a bigger weight.
+To obtain a detection error that relate directly to the error projected in the world and measured in meters, the road is assumed to be a flat plane, corresponding to $Z=-h$, where $h$ is the height of the INS reference system from the ground.
+With this simplifying assumption, knowing the camera calibration, it is possible to compute the IPM\cite{Mallot1991} transformation and know the world coordinate of the image points projected on the road.
+Leveraging the IPM, every row is assigned a weight equal to the $Y$ displacement of the projected point, relative to a 1pixel displacement in the image, as shown in figure \ref{}.
+Image \ref{} shows the weight given the row index (starting from the top of the image).
+
+So the final form is the loss function is:
+\begin{equation}
+E(\hat{y},y) = \sum_{i=1}^{N} \left[ w_i\left( \hat{y}_i - y_i \right) \right]^2
+\end{equation}
+where $\hat{y} \in \mathbb{R}^N$ is the output produced by the network and $y \in \mathbb{R}^N$ is the true label.
+
+
+\subsubsection{Optimization}
+
+The followed training procedure is the same for every variant of the network.
+
+\FloatBarrier
+\subsection{Results and future development}
+
+
+
+
 
 
 
