@@ -40,7 +40,7 @@ Figure \ref{img:lmd} shows some example of obtained results.
     \caption[Lane marking detection results]{Lane marking detection results.\label{img:lmd}}
 \end{figure}
 
-A more recent approach \cite{7995766} for a {\em collision warning system} integrates the disparity image to improve the results of lane markings detection.
+A more recent approach  for a {\em collision warning system} \cite{7995766} integrates the disparity image to improve the results of lane markings detection.
 The processing is based on IPM, but the transformed image is thresholded removing the area relative to the obstacles detected using the disparity information.
 
 This thresholded IPM is processed with a Sobel filter to highlight the edge of the lane markings.
@@ -51,13 +51,14 @@ Image \ref{img:cws} shows some results.
     \includegraphics[width=\textwidth]{cap1/cws}
     \caption{Final results for the collision warning system.\label{img:cws}}
 \end{figure}
-%TODO: add more examples of state of the art?
+
+%TODO: add more examples of state of the art? Like RANSAC LD.pdf
 
 \FloatBarrier
 \section{Limitations of classic lane detection}
 
 As can be deduced from the state of the art, the basic approach for lane detection in images hasn't changed much since 2010 and it's based on lane marking detection.
-This exposes a fundamental limitation: the approaches are tied to the actual presence of the lane markings in the image.
+This exposes a fundamental limitation: the approaches are constrained by the actual presence of the lane markings in the image.
 There are however many practical cases of interest in which the markings are poorly visible or missing altogether.
 Newly paved or old roads are a good examples of common situation with missing road markings (image \ref{img:missing_lm}).
 \begin{figure}[h]
@@ -68,7 +69,7 @@ Newly paved or old roads are a good examples of common situation with missing ro
 \begin{figure}[h]
     \centering
     \includegraphics[width=\textwidth]{cap1/blacked_lm}
-    \caption{Left mark blacked by the guardrail shadow.\label{img:blacked_lm}}
+    \caption{Left marking blacked by the guardrail shadow.\label{img:blacked_lm}}
 \end{figure}
 Image \ref{img:blacked_lm} shows an example of extreme shadow contrast that blacken the left marking.
 \begin{figure}[h]
@@ -97,7 +98,7 @@ Even when the markings are present, there is another problem in these approaches
 Not every dark-light-dark pattern, or straight white line, in the image is a marking.
 In image \ref{img:lm_md} there is an example of misdetection due to the fact that the top of the curb offers a dark-light-dark pattern much stronger than the one of the real marking.
 
-For us human, the task of detecting those markings is trivial because we're familiar with the road environment and we put a lot of prior knowledge and semantic in the process.
+For humans, the task of detecting those markings is trivial because we're familiar with the road environment and we put a lot of prior knowledge and semantic in the process.
 While the tracking phase and some hand-designed rules try to tackle this problem, they are somehow heuristic and can fail to achieve the intended result. %there are always cases that bypass those rules.
 
 A further limitation is due to the fact that, like in \cite{7995766}, many approaches constrain the markings to fit a particular continuous model.
@@ -130,21 +131,22 @@ The following presents the detail of such application.
 Deep learning application are known to be data hungry: to properly exploit the high capacity of the model, a big set of labeled examples is needed.
 Manual labeling is a very expensive and time consuming process.
 For this reason, CenterNET is designed to be compatible with training data produced through a semi-automatic annotation process.
+The choice of predicting the {\em center} of the ego lane, comes with the important advantage that its position can be recorded just driving the car in the middle of the road.
 
-The choice of predicting the {\em center} of the ego lane, comes with a twofold advantage.
-First, the position of the center is the most relevant information for what concern the lane estimation and navigation tasks.
-The width of the lane can be easily recovered from ADAS maps or deduced from the lane markings, when available. %TODO: weak claim, without the knowledge that the planner takes the center as input.
-Secondly, the position of the center can be recorded just driving the car in the middle of the road.
+%The choice of predicting the {\em center} of the ego lane, comes with a twofold advantage.
+%First, the position of the center is the most relevant information for what concern the lane estimation and navigation tasks. Compared with the detection of the lane's edges, the center is a readily usable information
+%The width of the lane can be easily recovered from ADAS maps or deduced from the lane markings, when available. %TODO: weak claim, without the knowledge that the planner takes the center as input.
+%Secondly, the position of the center can be recorded just driving the car in the middle of the road.
 
 Projecting the future position of the car on the current image, enables the production of annotated examples in a very cheap and fast way.
 % t avg annotazione = 7ms
-To compare this semi-automatic annotation with manually labeled examples, given that both solutions require ``car time'' to record the image, the system takes 7ms to process a sample while a fast human annotator requires 4--5s.
+To compare this semi-automatic annotation with manually labeled examples, given that both solutions require ``car time'' to record the images, the system takes 7ms to process a sample while a fast human annotator requires 4--5s.
 The actual annotation time is about 650x faster and even the quantity of images annotated with the same amount of ``car-time'' can be 2--3x as will be detailed later.
 %
 This is the key that enabled the readily deployment of accurate lane detection with CenterNET.
 
 
-
+\FloatBarrier
 \subsubsection{Input and output}
 
 The input to the network is a gray-scale image of the road as seen by the vehicle.
@@ -161,7 +163,7 @@ The image comes from the right camera of the FFN (Far Front Narrow) stereo coupl
         \includegraphics[width=\textwidth]{cap1/ffnr_close}
         \caption{Closeup.}
     \end{subfigure}
-    \caption[Right camera of the FFN couple]{The right camera of the FFN stereo couple is used to acquire the images in the dataset.\label{img:ffnr}}
+    \caption[Right camera of the FFN stereo couple]{The right camera of the FFN stereo couple is used to acquire the images in the dataset.\label{img:ffnr}}
 \end{figure}
 Figure \ref{img:ffnr} shows the position of the camera, behind the windshield, facing the road ahead.
 The camera is an {\tt IDS UI-5242LE-C-MB} with an {\tt e2V EV76C560ACT 1/1.84"} CMOS optical sensor and 12Mpixel 8mm lens.
@@ -195,12 +197,11 @@ Image \ref{img:cn_trans} show the initial image, the intermediate down-sampled i
     \end{subfigure}
     \caption[Transformation process of the original image]{Transformation process of the original image to obtain the final input for CenterNET.\label{img:cn_trans}}
 \end{figure}
-This image if the final input fed to the network.
+This image is the input fed to the network.
 
 The intended output of the network is the position, in the image, of the ego-lane center.
 Once the image projection of the center is computed, the label contains, for each row with a projected point, the normalized horizontal coordinate of such point.
 The coordinate are expressed in the interval $[0,1]$ with 0 being the left and 1 the right side of the image.
-
 Image \ref{img:final_sample} shows a final training sample with the label overlaid.
 \begin{figure}[h]
     \centering
@@ -208,29 +209,40 @@ Image \ref{img:final_sample} shows a final training sample with the label overla
     \caption{Final CenterNET sample with overlaid annotation.\label{img:final_sample}}
 \end{figure}
 
+\FloatBarrier
 \subsubsection{Semi-automatic annotation}
 
 To develop this semi-automatic annotation I leveraged the availability of the car position ground truth through the high precision INS installed on DEEVA.
-The described operations are performed in post-processing on the data recorded with our integration framework GOLD \cite{4444184}.
+The described operations are performed, in post-processing, on the data recorded with VisLAB's integration framework GOLD \cite{4444184}.
 
 The process requires what I call a ``annotation lap'' in which the car is driven along the intended road, staying in the approximate middle of the lane.
 Note here that, since this is made by a human driver, the recorded track will not be at the exact center of the lane.
-To account for this imprecision, multiple annotation laps are taken for every recording session in such way that the multiple small variations from the true center will compensate each other.
-One thing to be noted here, since multiple annotation laps can be taken for each recording session, and they express the centerline position in a global fixed reference system, every run can be processed with all the annotation laps.
-This doesn't just compensate for annotation inaccuracies, but it also means that $N$ annotation laps will provide $N$x valid number of samples for the same amount of car time.
+To account for this imprecision, multiple annotation laps are taken for every recording session in such way that the multiple small variations from the true center will hopefully compensate each other.
+One thing has to be noted here, since multiple annotation laps can be taken for each recording session, and they express the centerline position in a global fixed reference system, every run can be processed with all the annotation laps.
+This doesn't just compensate for annotation inaccuracies, but it also means that $N$ annotation laps will provide $N$x valid number of training samples for the same amount of car time.
 
 %TODO: add equations??
-The annotation lap provides the GPS coordinate of the center of the vehicle ego-lane.
-The INS is also used to know the exact position at which every image is taken, figure \ref{}.
+The annotation lap provides the GPS coordinate of the center of the car's ego-lane.
+The INS is also used to know the exact position at which every image is taken, figure \ref{img:car_cl}.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{cap1/car-cl}
+    \caption[Localization of the image with respect to the recorded centerline]{The high precision INS provides localization of the recorded images with respect to the centerline coming from the annotation lap.\label{img:car_cl}}
+\end{figure}
 To proceed with the point projection, another important ingredient is needed: an accurate camera calibration.
 The FFN-Right camera is supplied with intrinsic and extrinsic calibration parameters\cite{Hartley2004}.
 The calibration of the camera provides access to the projection matrix $\mathbf{K} \in \mathbb{R}^{3\times 3}$ and the coordinate conversion $\mathbf{T} \in \mathbb{R}^{3 \times 4}$.
-Both matrices work in homogeneous coordinate\cite{wilczynski1921projective}, $\mathbf{T}$ transform the coordinates of point expressed w.r.t. the INS (which is the reference point for the extrinsic calibration) to the camera reference frame (losing the trailing `1' which is irrelevant for the following transformation), while $\mathbf{K}$ applies the projection equations obtaining the image coordinate of the given world point.
+Both matrices work in homogeneous coordinate\cite{wilczynski1921projective}, $\mathbf{T}$ transform the coordinates of point expressed w.r.t. the INS (which is the reference point for the extrinsic calibration) to the camera reference frame (losing the trailing `1' which is irrelevant for the following transformation), while $\mathbf{K}$ applies the projection equations for the pin-hole model obtaining the image coordinate of the given world point.
 \cite{MEDICIGEOMETRY} provides an extensive coverage on the subject of calibration and projection matrices.
-Image \ref{} shows the reference systems involved and figure \ref{} provides a schematic summary of the projection process.
+Image \ref{img:proj} shows the reference systems involved and provides a schematic summary of the projection process.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap1/proj}
+    \caption{Summary of the projection process.\label{img:proj}}
+\end{figure}
 
 For every image to be annotated, the GPS coordinate of the centerline must be converted in the current INS reference frame.
-Th GPS coordinate are give complying with the {\tt WGS84} standard and the conversion is executed through the intermediate transformation to ECEF\footnote{Earth Centered Earth Fixed} coordinate, a Cartesian reference system centered in the Earth's center of mass.
+Th GPS coordinate are given complying with the {\tt WGS84} standard and the conversion is executed through the intermediate transformation to ECEF\footnote{Earth Centered Earth Fixed} coordinate, a Cartesian reference system centered in the Earth's center of mass.
 The conversion from GPS coordinate to ECEF involves the projection on the ellipsoid approximation of the Earth and will be indicated with:
 \begin{equation}
 ^\text{ECEF}p = \text{ecef}(^\text{WGS84}p)
@@ -318,6 +330,7 @@ The final u-coordinate (corresponding to the image column) of the projected poin
 \bar{u} = \left.\frac{1}{n} \sum_{p} \widetilde{u}_p \right| \lfloor\widetilde{v}_p\rfloor = \bar{v}, \quad \bar{v}=0,1,\dots
 \end{equation}
 
+\FloatBarrier
 \subsubsection{Input distribution}
 
 One thing that must be taken with extreme care is the distribution over the input images.
@@ -368,6 +381,7 @@ Driving the car with an offset from the center also prevents the CenterNET to ov
 This smart choice for the input distribution stabilize the network and helps the generalization process, as the CenterNET is actually forced to find explanatory cause for the different centerline position.
 The next section describe another technique to further help with stabilizing the network.
 
+\FloatBarrier
 \subsubsection{Dataset augmentation}
 
 Dataset augmentation is a popular technique for increasing the training set size and improve the generalization of the network.
@@ -382,15 +396,44 @@ The first augmentation technique I used is noise injection.
 Since the noise in the image should not modify the predicted position of the centerline, this simple technique can effectively decrease the network sensibility to small variations in the input.
 Qualitatively, this technique alone was able to appreciably reduce the output oscillations due to the sensor's noise during the actual deployment on the car.
 
-Figure \ref{} shows an example of noise injection.  
-
 Another, more aggressive, augmentation technique I explored is the simulation of ``missing'' image region, overwritten with black squares.
-This perturbation loosely simulate the effect of image occlusion and encourage the CenterNET to exploit the remaining features, an example is supplied in figure \ref{}. % aim to reduce the spurious correlations found in the input data.
+This perturbation loosely simulate the effect of image occlusion and encourage the CenterNET to exploit the remaining features.
 %TODO: report effect of these augmentation techniques.
 
 Finally, to further encourage the use of context beside the lane markings' edges also a Gaussian blur is used as an augmentation technique.
 %TODO: implement and report results
 
+Figure \ref{img:aug} shows the effect of the employed augmentation techniques on a training example.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=0.6\textwidth]{cap1/dsa1}
+        \caption{Original example.}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=0.6\textwidth]{cap1/dsa2}
+        \caption{Noise injection.}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+       	\centering
+        \includegraphics[width=0.6\textwidth]{cap1/dsa3}
+        \caption{Black square painting.}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \includegraphics[width=0.6\textwidth]{cap1/dsa4}
+        \caption{Gaussian blur.}
+    \end{subfigure}
+
+    \caption[Augmentation techniques]{Examples of the applied augmentation techniques.\label{img:aug}}
+\end{figure}
+
+\FloatBarrier
 \subsubsection{Statistics}
 
 The generated dataset contains a total of 184059 labeled examples.
@@ -399,9 +442,9 @@ The scenario distribution in the dataset is the following:
 \begin{tabular}{| l | c | c |}
 \hline
 \bf Scenario type & \bf \# of examples & \bf relative \%\\\hline
-Rural & 61175 & 33.2\% \\\hline
-Highway & 51737 & 28.1\% \\\hline
-Urban & 49204 & 26.7\% \\\hline
+Rural & 61175 & 33.2\% \\
+Highway & 51737 & 28.1\% \\
+Urban & 49204 & 26.7\% \\
 Ring road & 21466 & 11.7\% \\\hline
 \end{tabular}
 \end{center}
@@ -412,7 +455,7 @@ Other notable statistics are:
 \begin{tabular}{| l | c |}
 \hline
 \bf Feature & \bf relative \% \\\hline
-Left lane & 3.9\% \\\hline
+Left lane & 3.9\% \\
 Nighttime & 1.0\% \\\hline
 \end{tabular}
 \end{center}
@@ -463,7 +506,12 @@ Figure \ref{img:ds_scenario} provides examples for each scenario.
 The network needs to process an input image to predict the centerline position of the ego-lane.
 The standard way to process images in neural networks is through a series of convolutions, so the CenterNET follows the typical structure of CNN.
 
-The architecture can be roughly divided in two sections: {\em feature extraction} and {\em inference} (figure \ref{}).
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap1/netarch}
+    \caption{Schematic CenterNET architecture.\label{img:netarch}}
+\end{figure}
+The architecture can be roughly divided in two sections: {\em feature extraction} and {\em inference} (figure \ref{img:netarch}).
 The feature extraction part is composed by a series of convolutions.
 The image is transformed in several features maps with smaller dimension and, at the final stage, a linear feature vector is obtained.
 The inference part takes this feature vector and, using fully connected layers, produces the final output. 
@@ -493,7 +541,7 @@ A comparison is also performed against the results obtained with a VGG-XXX model
 The inference part makes the actual prediction of the centerline position using the extracted feature vector.
 Using fully connected layers, this section contains the vast majority of the network parameters: XX\% for Type-I and YY\% for Type-II.
 
-The basic version of the inference block produces a fixed-size centerline prediction, meaning that the final layer outputs a vector of $N$ values representing the position of the centerline on $N$ rows of the image selected in advance.
+The inference block produces a fixed-size centerline prediction, meaning that the final layer outputs a vector of $N$ values representing the position of the centerline on $N$ rows of the image selected in advance.
 To train such a network, only the training sample containing a label for {\em all} the rows are used.
 Note that the number of rows occupied by the centerline can vary considerably with the scenario.
 The figure \ref{img:cl_diff} show two examples of different centerline length found in urban and highway scenarios.
@@ -511,15 +559,13 @@ The figure \ref{img:cl_diff} show two examples of different centerline length fo
    
     \caption[Different centerline length]{Examples of different centerline length due to different scenarios.\label{img:cl_diff}}
 \end{figure}
-Table \ref{} detail the structure of the basic inference structure.
 
-Predicting a fixed-size centerline has the advantage of making the architecture simple and the problem is relatively easy to learn.
-The major drawback is that, at test time, there is no mean to establish if the centerline is actually present in the image row.
-While normal driving condition will, most likely, place the centerline in the image, if the car faces something that's not the road, the network will still make a prediction for the rows selected at training time.
+Finally, batch normalization \cite{BATCHNORM} is applied to the initial feature vector to speedup the learning process and additional regularization is obtained with another dropout layer.
+Table \ref{} detail the structure of the inference block.
 
-%TODO add adaptive results??
+%TODO add adaptive results?? NO CAZZO, non c'e' tempo
 
-In both variants, to speedup the learning process, batch normalization \cite{BATCHNORM} is applied to the initial feature vector and additional regularization is obtained with another dropout layer.
+%In both variants, to speedup the learning process, batch normalization \cite{BATCHNORM} is applied to the initial feature vector and additional regularization is obtained with another dropout layer.
 
 \FloatBarrier
 \subsection{Training}
@@ -532,10 +578,10 @@ Since the same detection error at different rows corresponds to different errors
 In particular, the top rows of the image correspond to road points that are further away, so they're assigned a bigger weight.
 To obtain a detection error that relate directly to the error projected in the world and measured in meters, the road is assumed to be a flat plane, corresponding to $Z=-h$, where $h$ is the height of the INS reference system from the ground.
 With this simplifying assumption, knowing the camera calibration, it is possible to compute the IPM\cite{Mallot1991} transformation and know the world coordinate of the image points projected on the road.
-Leveraging the IPM, every row is assigned a weight equal to the $Y$ displacement of the projected point, relative to a 1pixel displacement in the image, as shown in figure \ref{}.
+Leveraging the IPM, every row is assigned a weight equal to the $Y$ displacement of the projected point, relative to a 1 pixel displacement in the image, as shown in figure \ref{}.
 Image \ref{} shows the weight given the row index (starting from the top of the image).
 
-So the final form is the loss function is:
+So the final form of the loss function is:
 \begin{equation}
 E(\hat{y},y) = \sum_{i=1}^{N} \left[ w_i\left( \hat{y}_i - y_i \right) \right]^2
 \end{equation}
@@ -544,10 +590,95 @@ where $\hat{y} \in \mathbb{R}^N$ is the output produced by the network and $y \i
 
 \subsubsection{Optimization}
 
-The followed training procedure is the same for every variant of the network.
+The followed training procedure is the same for both Type-I and Type-II.
+
+The network's parameters are optimized with the ADAM \cite{ADAM}, a first-order gradient based optimization algorithm for stochastic function.
+ADAM uses adaptive estimation of first and second order moments with bias correction, which are used to adjust a per-parameter learning rate vector.
+The value of the algorithm's hyper-parameters are:
+\begin{center}
+\begin{tabular}{| l | c |}
+\hline
+\bf Hyper-parameter & \bf Value \\\hline
+initial learning rate & $10^{-4}$ \\
+$\beta_1$ & 0.9 \\
+$\beta_2$ &  0.999 \\\hline
+\end{tabular}
+\end{center}
+
+The gradient is stochastically computed with mini-batches of 512 samples and the norm is clipped to $10^6$ to prevent ``gradient-explosion'' and instability.
+
+The network is trained for a maximum of 500 epochs, using early stopping on a validation set composed of the 5\% of the training examples.
+The validation error is computed every 20 iterations and the training is halted when no improvement is observed for 50 consecutive checks.
+
 
 \FloatBarrier
-\subsection{Results and future development}
+\subsection{Results}
+
+%TODO: report result with error at different distances...
+The table \ref{} report the average test error, summarizing the training results.
+The error is expressed in meters and represents the equivalent average detection error on the road plane.
+This measure reflects directly the reliability of the detection in terms of autonomous navigation and it is the most relevant in the context of this research.
+
+%TODO add description here. comment results
+In some cases, while being different from the ground-truth label the network's result is absolutely acceptable, like in \ref{}.
+
+Note that the average error for XXX is about YYYcm, which is in the precision threshold that can be expected from the human-driven annotation lap.
+
+Due to the novelty details of this application, there are no state of the art results to compare with.
+The presented state of the art in lane detection provides only qualitative results and they solely concern lane markings detection.
+% Compared with the state of the art in lane detection, Moreover this result is difficult to compare with other lane detection approaches' performances because they mostly report qualitative result.
+Moreover the detection error in the image is loosely related to the quality of the detected path, which is also not directly available, while the reported results for CenterNET are immediately relevant for the autonomous navigation task.
+
+The images \ref{},\ref{} and \ref{} show some good results taken from the test set, while figures \ref{},\ref{} and \ref{} show examples of prediction failures.
+%TODO: comment good and bad examples.
+
+A notable result is ability of the CenterNET to generalize the concept of ``ego lane'' with less than 4\% of the examples taken in the left lane.
+The network shows a consistent detection of the ego-lane even across lane change, like shown in figure \ref{}.
+
+In the same way, also in the nighttime environment (about 1\% of training examples) the network shows consistent performance, figure \ref{}.
+
+\FloatBarrier
+\subsection{Conclusions and future development}
+
+% novelty application, efficient annotation tool, reliable detection in adverse condition
+% new environment can be easily handled collecting more data
+CenterNET is a novelty application of CNN in the context of autonomous driving and a new approach to ego-lane detection.
+The network is able to perform detection within a satisfying accuracy in challenging environment, without being constrained to the presence of visible lane markings.
+It also handles arbitrary road shape, without limitations to predefined models.
+Moreover, the newly introduced semi-automatic annotation procedure enables fast and efficient production of training examples, making possible to handle arbitrary scenarios within a short development time.
+
+CenterNET has been successfully deployed on DEEVA, helping with the task of autonomous navigation in difficult environment.
+More results will be presented in the XXX %TODO....
+chapter.
+
+There are however some limitations that must be highlighted.
+
+Predicting a fixed-size ego-centerline has the advantage of making the architecture simple and the problem relatively easy to learn.
+A major drawback is that, at test time, there is no mean to establish if the centerline is actually present in the image rows.
+While normal driving condition will, most likely, place the centerline in the image, if the car faces something that's not the road (for example during a tight turn), the network will still make a prediction for the rows selected at training time.
+Image \ref{} shows an example of such condition, actually occurring in some driving scenarios.
+To overcome this limitation, the network should be able to dynamically adjust the prediction range based on the image content.
+The typical deep learning networks have a static architecture, meaning that the ``shape'' of the output is fixed when defining the network.
+To allow a dynamic prediction range, there are two main possible approaches.
+
+One solution is to move from a pure feed forward architecture to a mixed feed forward and recurrent architecture.
+In particular, the fully connected layer of the inference block should be replaced with a one-to-many RNN\footnote{Recurrent Neural Network}\cite{DBLP:series/sci/2012-385}.
+This RNN would be trained to output a sequence of prediction, one for every valid row of the image, conditioned on the extracted feature vector.
+These kind of RNN are referred to as one-to-many because they output an arbitrary sequence of values for a single input \cite{2015arXiv151106391V}.
+The assumption here is that the valid rows in the image are always a contiguous interval starting from the bottom of the image; in other words when the image contains an invalid row, moving toward the top, also the remaining ones are considered to be invalid.
+
+An alternative approach is to keep a pure feed forward architecture, but augment the network with an additional output vector that express the probability of the rows to be valid.
+This additional vector would be used at test time to assess for which rows the network prediction is valid.
+The potential advantage of this solution is that it avoids a recurrent architecture that is known to be more difficult and less efficient to train.
+
+Another limitation of the proposed CenterNET architecture is that it is tied to the concept of ego-lane.
+While being relevant in the context of autonomous navigation, the concept can be blurry, for example when changing lane, and in the general case it would be helpful to have information about all the available lanes.
+To overcome this limitation it could be possible to change the inference block with a series of upsampling convolutions\cite{DBLP:journals/corr/LongSD14} (also known as full convolutions or fractionally strided convolutions) that produce a 2 dimensional output.
+This output image could be interpreted as the probability of a given pixel to belong to a centerline of some lane.
+Using the same semi-automatic annotation, with multiple annotation laps, it could be possible to train such a network to predict the center of all the lanes present in the image.
+
+The proposed solutions would allow to overcome the highlighted limitations, delivering a more flexible and powerful CNN based lane detection.
+
 
 
 
