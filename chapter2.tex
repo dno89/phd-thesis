@@ -12,4 +12,50 @@
 
 
 \section{State of the art}
+%TODO: borrow something from Lane Estimation for Autonomous Vehicles using Vision and LIDAR
+
+The previous chapter introduced a novelty approach to lane detection that tries to overcome some limitations of classic methods.
+While the system shows good accuracy over a variety of scenarios, the output is still affected by noise and it's not suitable for a direct use as a navigation reference.
+The presence of noise is a common problem to every detection algorithm and the solution commonly adopted is to add a tracking/filtering phase of the obtained results.
+
+The tracking phase can be performed at different levels.
+For example \cite{7984519} tracks the final lane model's parameters, while \cite{5548028} performs tracking of the single lane marking proposals.
+The tracking technique is selected according to the specific needs.
+If the tracking is performed separately for each instance, or if the problem has a unimodal distribution of parameters, some flavor of Kalman filter is used \cite{1398890, kreucher1998driver, taylor1999comparative}.
+When multiple hypothesis need to be tracked, or the distribution is multinomial, the particle filter can be used \cite{apostoloff2003robust, rabe2017ego}.
+
+A careful tuning of tracking parameters can greatly improve the stability and smoothness of the output, however relying on a single source of information poses serious limitations on the overall reliability.
+As denoted in section \ref{c1-soa}, the vast majority of visual lane detection algorithms are based on lane markings, and section \ref{c1-limit} already highlighted some situations in which these features are insufficient to identify the ego-lane.
+Moreover, all the vision-based algorithms are susceptible to difficult lightning conditions and share the same failure modes.
+To improve the robustness of the ego-lane estimation, the system should integrate information coming from various visual cues and even from sensors with different failure modes than the cameras.
+A popular choice in the literature is to use the LIDAR to identify occlusion due to obstacles \cite{huang2009finding}, estimate the ground roughness to help the segmentation task \cite{kammel2008lidar, cremean2006model} and detect curbs and berms \cite{hernandez2009filtering}.
+RADAR is another sensor that can be used to detect road boundaries \cite{ma2000simultaneous, kaliyaperumal2001algorithm}.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 

@@ -12,6 +12,9 @@
 
 
 \section{State of the art}
+\label{c1-soa}
+
+%TODO: borrow state-of-the-art from End2End Ego lane estimation???
 
 Lane detection is an important component for both autonomous vehicles and advanced safety systems.
 A big advancement came with the DARPA Grand Challenge and Urban Challenge and, in the latest years, it received a lot of attention also from automotive companies since it is the key to ADAS\footnote{Advanced Driving Assistance System} like {\em lane departure warning}\cite{LDW} and {\em lane keeping assistance}\cite{LKA}.
@@ -56,6 +59,7 @@ Image \ref{img:cws} shows some results.
 
 \FloatBarrier
 \section{Limitations of classic lane detection}
+\label{c1-limit}
 
 As can be deduced from the state of the art, the basic approach for lane detection in images hasn't changed much since 2010 and it's based on lane marking detection.
 This exposes a fundamental limitation: the approaches are constrained by the actual presence of the lane markings in the image.
@@ -245,11 +249,12 @@ For every image to be annotated, the GPS coordinate of the centerline must be co
 Th GPS coordinate are given complying with the {\tt WGS84} standard and the conversion is executed through the intermediate transformation to ECEF\footnote{Earth Centered Earth Fixed} coordinate, a Cartesian reference system centered in the Earth's center of mass.
 The conversion from GPS coordinate to ECEF involves the projection on the ellipsoid approximation of the Earth and will be indicated with:
 \begin{equation}
-^\text{ECEF}p = \text{ecef}(^\text{WGS84}p)
+p_\text{e} = \text{ecef}(p_\text{w})
 \end{equation}
-The actual equations are well know and can be found in \cite{rogers2003applied}.
-Having the ECEF coordinate of the centerline's points $_\text{ECEF}p_i$ and the current reference point $_\text{ECEF}r$, the relative coordinates are obtained with a simple difference, obtaining $_\text{ECEF}^rp_i$. %roto-translation matrix that express the point coordinate w.r.t. $r$, obtaining the final $^r_\text{ECEF}p_i$.
-To finally recover the canonical ENU\footnote{East North Up, indicating the direction of the X, Y and Z axes respectively.} the coordinates must be rotated about the Z and Y axis of the longitude and latitude angles with the matrix $_\text{ECEF}^\text{ENU}\mathbf{R}$.
+where $p_\text{w}$ are the {\tt WGS84} coordinate of the centerline's point $p$ and $p_\text{e}$ are the coordinate of the same point in the ECEF reference system.
+The conversion equations are well know and can be found in \cite{rogers2003applied}.
+Having the ECEF coordinate of the centerline's points $p_{_\text{e},i}$ and the current reference point (the car's position) $r_\text{e}$, the relative coordinates are obtained with a simple difference, obtaining $^rp_{_\text{e},i}$. %roto-translation matrix that express the point coordinate w.r.t. $r$, obtaining the final $^r_\text{ECEF}p_i$.
+To finally recover the navigation ENU\footnote{East North Up, indicating the direction of the X, Y and Z axes respectively.} coordinates $p_\text{n}$, the ECEF points must be rotated about the Z and Y axis of the longitude and latitude angles with the matrix $_\text{e}^\text{n}\mathbf{R}$.
 See \cite{rogers2003applied} for a detailed coverage on this topic.
 %One aspect that the relative ENU coordinate fail to capture is the heading of the car and the attitude relative to the ground plane.
 The ENU reference system has the axis aligned with the cardinal direction, so the heading of the car (the angle relative to the North) must be accounted for with a further rotation about the new Z axis with the additional matrix $\bar{\mathbf{R}} \in \mathbb{R}^{3\times 3}$.
@@ -315,7 +320,7 @@ Figure \ref{img:pitch_comp} display a case where a bump cause the car to pitch s
 
 Putting everything together, the final transformation is:
 \begin{equation}
-^\text{image}p=\colvec2{u_p}{v_p} = \mathbf{K}\; \mathbf{T} | \bar{\mathbf{R}} \; _\text{ECEF}^\text{ENU}\mathbf{R} \left(\text{ecef}\left(^\text{WGS84}p\right) -\text{ecef}\left(^\text{WGS84}r\right) \right)
+^\text{image}p=\colvec2{u_p}{v_p} = \mathbf{K}\; \mathbf{T} | \bar{\mathbf{R}} \; _\text{e}^\text{n}\mathbf{R} \left(\text{ecef}\left(p_\text{w}\right) -\text{ecef}\left(r_\text{w}\right) \right)
 \end{equation}
 where the vertical bar $|$ indicates the extension of the vector to homogeneous coordinate.
 
