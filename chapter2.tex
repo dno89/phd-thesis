@@ -1,4 +1,4 @@
-\chapter{Data Fusion: Lane Estimation}
+\chapter{Data Fusion: Road Path Estimation}
 \thispagestyle{empty}
 
 {                                               %Eventuale citazione
@@ -27,9 +27,63 @@ When multiple hypothesis need to be tracked, or the distribution is multinomial,
 A careful tuning of tracking parameters can greatly improve the stability and smoothness of the output, however relying on a single source of information poses serious limitations on the overall reliability.
 As denoted in section \ref{c1-soa}, the vast majority of visual lane detection algorithms are based on lane markings, and section \ref{c1-limit} already highlighted some situations in which these features are insufficient to identify the ego-lane.
 Moreover, all the vision-based algorithms are susceptible to difficult lightning conditions and share the same failure modes.
-To improve the robustness of the ego-lane estimation, the system should integrate information coming from various visual cues and even from sensors with different failure modes than the cameras.
+To improve the robustness of the ego-lane estimation, the system should integrate information coming from various visual cues and even from sensors with different failure modes.
 A popular choice in the literature is to use the LIDAR to identify occlusion due to obstacles \cite{huang2009finding}, estimate the ground roughness to help the segmentation task \cite{kammel2008lidar, cremean2006model} and detect curbs and berms \cite{hernandez2009filtering}.
-RADAR is another sensor that can be used to detect road boundaries \cite{ma2000simultaneous, kaliyaperumal2001algorithm}.
+RADAR is another sensor that can be used to detect road boundaries \cite{kaliyaperumal2001algorithm} or the road plane itself \cite{ma2000simultaneous}.
+
+\FloatBarrier
+\section{Proposed approach}
+
+Without a centimeter level absolute localization, recorded lane tracks are not a viable solution, so the only navigation reference the system has is the one that can be perceived with the on-board sensors.
+For this reason, in our context, a stable and reliable lane estimation is of paramount importance for autonomous navigation.
+Unlike most of the literature work that focus on understanding the topology of the road, counting the lanes and estimate which one is occupied by the ego-vehicle, I focus on getting a quantitative measure of the ego-lane position that can act as a navigation reference for the path planner, like in \cite{huang2010lane}.
+This application imposes rigid requirements on the reliability and stability of the estimation to achieve a safe and smooth navigation.
+
+To achieve the required %degree of stability and reliability
+solution quality I propose a multi-sensors fusion approach framed in the context of moving horizon estimation \cite{rawlings2013moving}.
+The fusion algorithm leverage all the pertinent features available on the DEEVA's perception system.
+
+The lane boundaries are identified with a lane marking detector based on \cite{5548028}.
+Using a IPM transform, the markings detected in the image are projected on the road plane and their Cartesian coordinates, with respect to the car body, are computed.
+As already discussed, various condition can hinder the marking detection and this feature is not available in all the roads.
+Figure \ref{} provides some examples of output from the lane marking detector.
+
+The center of the ego-lane is detected with the newly introduced CenterNET.
+Similarly to lane markings, the Cartesian coordinates of the centerline are recovered with the IPM transform.
+CenterNET exploits many different visual features, but it's subject to the camera's failure modes.
+Moreover, being a machine learning application, its stability can only be statistically assessed and some unexpected input can induce detection errors.
+Some output examples are shown in figure \ref{}.
+
+The disparity image from the FFN couple is used to gain further information about the road border.
+Vertical contiguous barriers and curbs are detected and used as indicators of the road boundaries.
+Using the disparity information, these features natively provides the Cartesian coordinates.
+The performance of these applications is directly related to the quality of the disparity information.
+Adversarial lightning conditions and lack of textures can prove a serious challenge for stereo matching algorithms with consequent degrade of the detection accuracy.
+Examples of barriers and curbs detection are depicted in figure \ref{}.
+
+To provide robustness to the camera's failure mode, the RADAR information is integrated.
+RADAR provides a very reliable detection for some kind of road boundaries.
+Light poles, street signs and, occasionally, trees are good indicators of the road border in urban environment.
+In the highway scenario the guardrail marks a neat boundary and when driving tunnels their walls play the same role.
+While being reliable, the RADAR information is also very poor in semantic and should be used with care especially at long detection range.
+Figure \ref{} shows some examples of road boundaries properly detected from the RADAR.
+
+All the mentioned measures are, somehow, affected by noise, so the fusion algorithm must properly deal with detections imprecisions.
+Assuming a zero mean noise in the data, the proposed approach utilizes a sliding window buffer of measures to perform refined estimations.
+The idea is that, averaging multiple measures, the small variations from the true value will compensate each other.
+
+Using this window of buffered measures, the fusion algorithm estimates any number of valid lane models using little prior knowledge about the road.
+The optimal estimation is provided in close form and the procedure is independent form the actual model used to represent the lane, that can be chosen in a broad family satisfying mild conditions.
+
+%Using this window of buffered measure, the developed algorithm gives the closed form optimal estimation, for broad family of road models, in a reliable and efficient way. % solution, in the mean squared error sense
+
+The following sections detail the developed fusion algorithm, providing also results for some actual use cases.
+
+\FloatBarrier
+\section{Algorithm details}
+
+
+
 
 
 
