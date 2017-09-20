@@ -215,6 +215,7 @@ Image \ref{img:final_sample} shows a final training sample with the label overla
 
 \FloatBarrier
 \subsubsection{Semi-automatic annotation}
+\label{sss:semi}
 
 To develop this semi-automatic annotation I leveraged the availability of the car position ground truth through the high precision INS installed on DEEVA.
 The described operations are performed, in post-processing, on the data recorded with VisLAB's integration framework GOLD \cite{4444184}.
@@ -538,7 +539,7 @@ Making the network smaller in memory allows bigger batches to be processed at th
 The results are provided for 2 different variants of feature extraction: {\em Type-I} and {\em Type-II}, detailed in table \ref{} and \ref{} respectively.
 Both Type-I and Type-II include a dropout layer\cite{DROPOUT} to regularize the network.
 
-A comparison is also performed against the results obtained with a VGG-XXX model pretrained on ImageNet, with and without fine tuning.
+%A comparison is also performed against the results obtained with a VGG-XXX model pretrained on ImageNet, with and without fine tuning.
 
 
 \subsubsection{Inference}

@@ -110,8 +110,14 @@
 \usepackage{float}
 \usepackage{amsmath}
 \usepackage{amssymb}
-
-
+\usepackage[chapter]{algorithm}
+\usepackage{algpseudocode} 
+\usepackage{tikz}
+\usepackage{lmodern}
+\usepackage{bm}
+\usepackage{dsfont}
+\usepackage{wrapfig}
+ 
 \hypersetup{%
   colorlinks=true
 }
@@ -137,9 +143,13 @@
         \fi
 }
 
-\DeclareMathOperator{\atan2}{Atan2}
+\DeclareMathOperator{\atantwo}{atan2}
+\DeclareMathOperator{\atan}{atan}
 \DeclareMathOperator{\sgn}{sgn}
 \newcommand{\argmin}{\operatornamewithlimits{argmin}}
+
+\newcommand*{\dprime}{^{\prime\prime}\mkern-1.2mu}
+\newcommand*{\trprime}{^{\prime\prime\prime}\mkern-1.2mu}
 
 %sub and superscript in normal text
 \newcommand{\super}[1]{\ensuremath{^{\textrm{#1}}}}
@@ -160,6 +170,25 @@
 \newcommand{\Stack}[2]{\begin{array}{#1}#2\end{array}}
 \newcommand{\imagewidth}{\textwidth}
 \newcommand{\normal}[2]{N\left({#1},#2\right)}
+
+\algnewcommand\algorithmicinput{\textbf{Input:}}
+\algnewcommand\Input{\item[\algorithmicinput]}
+\algnewcommand\algorithmicoutput{\textbf{Output:}}
+\algnewcommand\Output{\item[\algorithmicoutput]}
+\algnewcommand\algorithmicdata{\textbf{Data:}}
+\algnewcommand\Data{\item[\algorithmicdata]}
+\algnewcommand\Break{\textbf{break}}
+\algnewcommand\True{\textbf{true}}
+\algnewcommand\False{\textbf{false}}
+\algnewcommand\AAnd{ \textbf{and } }
+\algnewcommand\Or{ \textbf{or } }
+\algnewcommand\Not{ \textbf{not } }
+
+\newcommand\tikzmark[1]{%
+  \tikz[remember picture,overlay]\node[inner sep=2pt] (#1) {};}
+\newcommand\DrawBox[3][]{%
+  \tikz[remember picture,overlay]\draw[#1] ([xshift=-3.5em,yshift=7pt]#2.north west) rectangle (#3.south east);}
+
 % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % %
 
 \begin{document}

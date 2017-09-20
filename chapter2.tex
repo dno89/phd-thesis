@@ -22,7 +22,7 @@ The tracking phase can be performed at different levels.
 For example \cite{7984519} tracks the final lane model's parameters, while \cite{5548028} performs tracking of the single lane marking proposals.
 The tracking technique is selected according to the specific needs.
 If the tracking is performed separately for each instance, or if the problem has a unimodal distribution of parameters, some flavor of Kalman filter is used \cite{1398890, kreucher1998driver, taylor1999comparative}.
-When multiple hypothesis need to be tracked, or the distribution is multinomial, the particle filter can be used \cite{apostoloff2003robust, rabe2017ego}.
+When multiple hypothesis need to be tracked at the same time, or the distribution is multinomial, the particle filter can be used \cite{apostoloff2003robust, rabe2017ego}.
 
 A careful tuning of tracking parameters can greatly improve the stability and smoothness of the output, however relying on a single source of information poses serious limitations on the overall reliability.
 As denoted in section \ref{c1-soa}, the vast majority of visual lane detection algorithms are based on lane markings, and section \ref{c1-limit} already highlighted some situations in which these features are insufficient to identify the ego-lane.
@@ -35,52 +35,746 @@ RADAR is another sensor that can be used to detect road boundaries \cite{kaliyap
 \section{Proposed approach}
 
 Without a centimeter level absolute localization, recorded lane tracks are not a viable solution, so the only navigation reference the system has is the one that can be perceived with the on-board sensors.
-For this reason, in our context, a stable and reliable lane estimation is of paramount importance for autonomous navigation.
+For this reason, in our context, a stable and reliable road path estimation is of paramount importance for autonomous navigation.
 Unlike most of the literature work that focus on understanding the topology of the road, counting the lanes and estimate which one is occupied by the ego-vehicle, I focus on getting a quantitative measure of the ego-lane position that can act as a navigation reference for the path planner, like in \cite{huang2010lane}.
 This application imposes rigid requirements on the reliability and stability of the estimation to achieve a safe and smooth navigation.
 
 To achieve the required %degree of stability and reliability
 solution quality I propose a multi-sensors fusion approach framed in the context of moving horizon estimation \cite{rawlings2013moving}.
-The fusion algorithm leverage all the pertinent features available on the DEEVA's perception system.
-
-The lane boundaries are identified with a lane marking detector based on \cite{5548028}.
+The fusion algorithm leverage all the pertinent features available on the DEEVA's perception system: lane markings, CenterNET, radar obstacles, barriers and curbs.
+\begin{description}
+\item[Lane markings]: the lane boundaries are identified with a lane marking detector based on \cite{5548028}.
 Using a IPM transform, the markings detected in the image are projected on the road plane and their Cartesian coordinates, with respect to the car body, are computed.
 As already discussed, various condition can hinder the marking detection and this feature is not available in all the roads.
 Figure \ref{} provides some examples of output from the lane marking detector.
 
-The center of the ego-lane is detected with the newly introduced CenterNET.
+\item[CenterNET]: the center of the ego-lane is detected with the newly introduced CenterNET.
 Similarly to lane markings, the Cartesian coordinates of the centerline are recovered with the IPM transform.
 CenterNET exploits many different visual features, but it's subject to the camera's failure modes.
 Moreover, being a machine learning application, its stability can only be statistically assessed and some unexpected input can induce detection errors.
 Some output examples are shown in figure \ref{}.
 
-The disparity image from the FFN couple is used to gain further information about the road border.
+\item[Barriers, curbs]: the disparity image from the FFN couple is used to gain further information about the road border.
 Vertical contiguous barriers and curbs are detected and used as indicators of the road boundaries.
 Using the disparity information, these features natively provides the Cartesian coordinates.
 The performance of these applications is directly related to the quality of the disparity information.
 Adversarial lightning conditions and lack of textures can prove a serious challenge for stereo matching algorithms with consequent degrade of the detection accuracy.
 Examples of barriers and curbs detection are depicted in figure \ref{}.
 
-To provide robustness to the camera's failure mode, the RADAR information is integrated.
+\item[RADAR obstacles]: to provide robustness to the camera's failure mode, the RADAR information is integrated.
 RADAR provides a very reliable detection for some kind of road boundaries.
 Light poles, street signs and, occasionally, trees are good indicators of the road border in urban environment.
 In the highway scenario the guardrail marks a neat boundary and when driving tunnels their walls play the same role.
 While being reliable, the RADAR information is also very poor in semantic and should be used with care especially at long detection range.
 Figure \ref{} shows some examples of road boundaries properly detected from the RADAR.
+\end{description}
 
 All the mentioned measures are, somehow, affected by noise, so the fusion algorithm must properly deal with detections imprecisions.
 Assuming a zero mean noise in the data, the proposed approach utilizes a sliding window buffer of measures to perform refined estimations.
 The idea is that, averaging multiple measures, the small variations from the true value will compensate each other.
 
 Using this window of buffered measures, the fusion algorithm estimates any number of valid lane models using little prior knowledge about the road.
-The optimal estimation is provided in close form and the procedure is independent form the actual model used to represent the lane, that can be chosen in a broad family satisfying mild conditions.
-
-%Using this window of buffered measure, the developed algorithm gives the closed form optimal estimation, for broad family of road models, in a reliable and efficient way. % solution, in the mean squared error sense
+The optimal estimation is provided in closed form and the procedure is independent form the actual model used to represent the lane, that can be chosen in the broad family of linear basis models.
 
 The following sections detail the developed fusion algorithm, providing also results for some actual use cases.
 
 \FloatBarrier
-\section{Algorithm details}
+\section{Algorithm}
+
+This section introduces the fusion algorithm, starting with the general operation flow and then detailing the relevant sections.
+
+Before starting the description, it's important to introduce some basic concept used in the algorithm: the involved reference systems, the lane models and the road reference.% explain the reference systems involved.
+
+The algorithm works in 2D, constraining the road to lay on a plane, and uses two different reference frames: {\em body} and {\em navigation}, shown in figure \ref{}.
+The body frame is attached to the vehicle and it's the one used to express the sensors' calibration.
+This means that the Cartesian measures coming from the detection algorithms are natively expressed in this reference system.
+The other is the navigation frame, a global reference system the position of which is fixed with respect to the world. 
+Note that having a global frame doesn't mean that the system needs a precise global localization.
+The only requirement for the navigation frame is to be locally consistent: in a short period of time, the estimated movement should be as close as possible to the real one.
+The estimation of the navigation pose can come from the integration of odometry and IMU signals; long-term divergence is not a concern.
+%In particular we're not concerned with long-term divergence, thus the estimation of the navigation pose can come from integration of odometry and IMU signals.
+The meaning of ``locally'' and ``long-term'' depends on the temporal window used for the fusion process: it will be assumed that the movement estimation is consistent within the temporal span of the buffered measures.
+
+The road is considered to be a collection of lanes, so the estimation is focused on the individual lane models.
+A lane model is assumed to be a function of the body coordinates.
+This choice reflects and exploits the regularities of the road shapes as perceived by the vehicle, allowing fairly simple models to represent a great variety of situations.
+Moreover, the lane model is constrained to belong to the family of linear basis functions:
+\begin{equation}
+y = f(x; \sigma) = \sum_{i=1}^n \sigma_i \phi_i(x)
+\end{equation}
+where $\phi_i$ are the basis function, assumed to be twice differentiable.
+With this model family, computing the optimal model reduces to estimating the optimal coefficient vector $\bm{\sigma}^* = \left(\sigma^*_1, \dots, \sigma^*_n\right)^\top$.
+
+
+The basic input of the algorithm is referred to as {\em road reference}: a collection of Cartesian 2D points that can be expressed with respect to either body or navigation frames.
+As an example, the output of the lane detector is a series of road references, one for each marking, every of which contains multiple 2D points that represent the body coordinates associated with that marking.
+During the processing, additional informations are attached to the road reference, like the source algorithm (whether it is lane marking detection, CenterNET, etc\dots), the buffering time and possible associations with the estimated models.
+For clarity of notation, a short label is assigned to every detection algorithm:
+\begin{description}
+	\item[lm]: lane markings detection.
+	\item[cn]: CenterNET.
+	\item[rd]: RADAR.
+	\item[br]: barriers detection.
+	\item[cr]: curbs detection.
+\end{description}
+and $T = \{\text{lm, cn, rd, br, cr}\}$ is used to refer to the collection of all the sources.
+
+When fed as input, the road references are assumed to be expressed in body reference frame relative to the current car position, also provided as input to the algorithm.
+Note that if the detections comes from different time-points, the coordinate of the relative road references must be transformed to account for the car movement as estimated from the change of navigation coordinates.%with the movement estimated from the change of navigation coordinates.
+
+The first operation on the input data, called preprocessing, is aimed at reducing the number of false measures being later considered.
+Once cleaned, the new road references are transformed into the navigation frame (using the provided car position) and inserted into the road reference buffer, saving the original source and the time of insertion.
+Road references older than a configurable time threshold are removed from the buffer.
+
+At this point, association between the estimated lanes and the buffered road references are searched.
+Each model is refined with the associated measures or gets discarded if no valid associations are found.
+Road reference with compatible associations to the same lane model are fused together to improve stability.
+
+Once the refinement is completed, or when there are no estimated lanes, the road references from lane markings are processed searching for couples of markings that can generate new valid lane models.
+
+The final step consists in determining if there's a valid ego-lane and computing the output for the planning system.
+
+
+
+
+The procedure is detailed by algorithm \ref{alg:rpe} and the following sections explain in details the relevant steps.
+
+\begin{algorithm}
+\caption{Road path estimation}
+\label{alg:rpe}
+\begin{algorithmic}[1]
+\Data
+\Statex $L = \{l_1,\dots,l_n\}$ \Comment estimated lane models
+\Statex $B_t = \{rr_{t,1},\dots,rr_{t,m_t}\}, \; \forall t \in T $ \Comment buffer of road references for every type of road indicator
+\Input
+\Statex $RR_t = \{r_{t,1}, \dots, r_{t,q_t}\}, \; \forall t \in T$ \Comment detections for every type of road reference
+\Statex $p_{car}$ \Comment car position in global reference
+\Output the refined road path estimation
+% STEP 1
+\ForAll{$t \in T$, and $r \in RR_t$}
+	\State \Call{Preprocess}{$r$}
+	\State convert $r$ in global frame
+	\State add $r$ to buffer $B_t$ \Comment measures buffering
+\EndFor
+% STEP 2
+\State convert $B_t \dots$ in body reference \Comment the model is expressed in body frame
+\ForAll{$l \in L$}
+	\State \Call{UpdateModel}{$l, p_{car}$}
+	\State \Call{RefineModel}{$l, B_t\dots$} 
+\EndFor
+\State \Call{SpawnNewModels}{$B_t \dots$}
+\State convert $B_t \dots$ in global reference \Comment buffering in global frame
+% STEP 3
+\State \Return \Call{ComputeOutput}{$L$}
+\end{algorithmic}
+\end{algorithm}
+
+
+\FloatBarrier
+\subsection{Preprocessing}
+
+\begin{algorithm}
+\caption{Detection preprocessing}
+\label{alg:prep}
+\begin{algorithmic}[1]
+\Input
+\Statex $r = \{p_1,\dots,p_n \vert p_i = \colvec2{x_i}{y_i}\in\mathbb{R}^2\}$ \Comment road reference
+\Statex $t \in T$ \Comment source type
+
+\Function{Displacement}{$r$}
+\State \Return $\frac{1}{n}\sum_{i=1}^{n}y_i$ 
+\EndFunction
+
+\Function{Orientation}{$r$}
+\State $\colvec2{\delta_x}{\delta_y} \gets \frac{1}{n-1}\sum_{i=1}^{n-1}\colvec2{y_{i+1}-y_i}{x_{i+1}-x_i}$
+\State \Return $\atantwo(\delta_y, \delta_x)$
+\EndFunction
+
+\Function{Preprocess}{$r,t$}
+\State $disp \gets \Call{Displacement}{r}$ 
+\State $ori \gets \Call{Orientation}{r}$
+
+\If{$disp > \text{d}_t$ or $ori > \text{o}_t $}
+	\State discard $r$ \Comment eliminate di road reference
+	\State \Return{}
+\EndIf
+\ForAll{$p_i \in r$}
+	\If{$x_i > D_t$}
+		\State discard $p_i$ \Comment remove measures beyond confidence range
+	\EndIf
+\EndFor
+
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+During the preprocessing, some heuristics are used to discard measures that are obviously not relevant or correspond to false detection.
+The filtering is based on the orientation and lateral displacement of the road reference.
+The lateral displacement is considered to be the $y$ coordinate of the geometric center of road reference, while the orientation, when applicable, is the average point-to-point orientation.
+To properly compute the orientation, the points are sorted in ascending value of $x$.
+These values are confronted with loose thresholds that eliminate the measures only when they're very far from the car or are oriented with extreme angles.
+The underlying assumption is that the car is driving in the road with a coherent orientation.
+The actual threshold value is specific to every kind of road reference and it's a configuration value provided to the algorithm.
+
+Remaining measures are trimmed up to a confidence range, removing point beyond this distance.
+The thresholds and confidence range are separate configurations for every input source in $T$.
+
+Once cleaned, the new road references are transformed into the navigation frame (using the provided car position) and inserted into the road reference buffer, saving the original source and the time of insertion.
+Road references older than a configurable time threshold are removed from the buffer.
+
+
+\FloatBarrier
+\subsection{Update model}
+
+\begin{algorithm}
+\caption{Model updates}
+\label{alg:modup}
+\begin{algorithmic}[1]
+\Input
+\Statex $l$ \Comment lane model to be update
+\Statex $p_{car}$ \Comment current car position in navigation frame
+\Function{UpdateModel}{$l,p_{car}$}
+	\State $P = \{X,Y\} \gets $ navigation points of $l$ \Comment saved centerline points for $l$
+	\State convert $P$ in body frame with $p_{car}$
+	\State $l \gets \Call{FitModel}{X,Y}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+The lane models express the $y$-coordinates of the centerline given the $x$-coordinates in the body reference system.
+Between consecutive execution of the algorithm the car typically moves, thus the same lane centerline (that is assumed to remain fixed with respect to the world) will be represented as a function of the body coordinates with different $\bm{\sigma}$ parameters.
+
+For each estimated model, the navigation coordinate of the centerline are computed at the end of every execution, so the updated coefficient $\bm{\sigma}$ can be computed performing a model fitting on those point converted in the new body frame.
+Section \ref{ss:modfit} will detail the model fitting procedure.
+
+\FloatBarrier
+\subsection{Association and refinement}
+
+\begin{algorithm}
+\caption{Association and refinement}
+\label{alg:assref}
+\begin{algorithmic}[1]
+\Input
+\Statex $l$ \Comment lane model to be update
+\Statex $p_{car}$ \Comment current car position in navigation frame
+
+\Function{CheckAssociation}{$l,X,Y,t,\alpha,\rho$}
+	\State $\sigma \gets $ model parameters of $l$
+	\State $\Delta \gets f\left(X; \sigma\right) - Y -\mathds{1}\alpha(\frac{w}{2} + \rho) $
+	\If{$\frac{1}{n}\|\Delta\|^2 \le \text{Th}_t$}
+		\State \Return{\bf true}
+	\Else
+		\State \Return{\bf false}
+	\EndIf
+\EndFunction
+\algstore{assref}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\begin{algorithmic}[1]
+\algrestore{assref}
+\Function{RefineModel}{$l,B_t\dots$}
+	\State $X_l,Y_l \gets \{\}$ \Comment points that will refine the lane model
+	\ForAll{$t \in T$}
+		\State $X_t, Y_t \gets \{\}$ \Comment empty collection of point
+		\ForAll{$rr \in B_t$}
+			\State $X,Y \gets $ points of $rr$
+			\ForAll{valid $\alpha_i$, $\rho_j$} \Comment try all the combinations of $\alpha$ and $\rho$
+				\If{\Call{CheckAssociation}{$l,X,Y,t,\alpha_i,\rho_j$}}
+					\State $X_t \gets \{X_t, X\}$
+					\State $Y_t \gets \{Y_t, Y +\mathds{1}\alpha_i(\frac{w}{2} + \rho_j)\}$ \Comment add the translated points
+					\State \Break
+				\EndIf
+			\EndFor
+		\EndFor
+		\State merge road references with compatible associations
+		\State $\sigma_t \gets \Call{FitModel}{X_t,Y_t}$
+		\State add to $X_l$ and $Y_l$, $N_t$ samples of $f(\cdot;\sigma_t)$ between $\left[\min X_t, \max X_t\right]$
+	\EndFor
+	\If{$X_l = \emptyset$}
+		\State discard model $l$
+	\Else
+		\State $\sigma \gets $ model parameters of $l$
+		\State add to $X_l$ and $Y_l$, $N_{self}$ samples of $f(\cdot;\sigma)$ between $\left[\min X_l, \max X_l\right]$
+		\State $\sigma \gets \Call{FitModel}{X_l,Y_l}$
+		\State adjust lane width
+	\EndIf
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+To produce a refined estimation of the road path, the existing lane models have to be associated with the buffered road references.
+This association process exploits the regularities exhibited by the environment.
+From the analysis of different scenarios, it was evident that, for a given scenario, every road indicator category is in a consistent relationship with the lanes.
+For example, in the urban environment the distance from the curb to the lane marking is somehow constant, and in the highway scenario the distance of the guardrail from the lanes is fixed.
+These regularities are important to properly exploit indicators such as curbs, barriers and radar obstacles that need to be configured with a set of possible offsets from the lane border. % and each of these indicators is configured with a set of possible offset from the lane border.
+The problem doesn't arise for lane markings and CenterNET that are, respectively, at the border and center of the lane.
+
+The association procedure checks if the considered model is compatible with the road reference points translated with a valid offset.
+The translation if defined by two parameters: $\alpha \in \{-1,0,+1\}$ indicates in which side the indicator lays (left, center or right) and $\rho$ is an offset additional to the lane width.
+The following restrictions apply:
+\begin{itemize}
+	\item $\alpha = 0$ for CenterNET.
+	\item $\alpha \in \{-1,+1\}$ for indicators other than CenterNET.
+	\item $\rho = 0$ for lane markings.
+\end{itemize}
+
+The compatibility is assessed based on the average quadratic residual of the lane model $f(\cdot;\sigma)$ evaluated on the coordinates of the road reference.
+This value is compared against a threshold that is again specific to every road reference type.
+The actual value for the threshold must be chosen as a compromise between rejecting non-pertinent measures and adapting to the change of the road shape.
+If a model doesn't generate any valid association it gets discarded.
+
+To allow for a configurable confidence for each indicator type, the association process is carried out separately for each buffer type.
+Once all the associations have been determined for a given road reference source, a new model is estimated from their points translated with the associations parameters.
+This new model is sampled along the $x$-span of the relative measures, extracting a configurable number of equally spaced samples: these sampled point will be later used to refine the lane model estimate.
+This process is repeated for every type of road reference that gives positive association, collecting together the points.
+To further reduce noise, some samples are collected also from the old model.
+The new estimate is produced fitting all these points with a new model that will replace the old one.
+
+To improve the stability of the algorithm, the road references from the same source that are associated with the same parameters $\alpha$ and $\rho$ are considered to represent the same physical indicator and are merged together.
+
+The final refinement is made on the estimated lane width.
+When the model is associated with road references coming from lane markings on both sides, a new estimate of lane width is provided as a difference of the road references' lateral displacement (as computed by algorithm \ref{alg:prep}).
+To smooth out oscillations due to detection noise, the accepted value is an exponential average of the old width and the new estimation.
+
+\FloatBarrier
+\subsection{Model fitting}
+\label{ss:modfit}
+
+\begin{algorithm}
+\caption{Model fitting}
+\label{alg:modfit}
+\begin{algorithmic}[1]
+\Input
+\Statex $X = (x_1,\dots,x_m)^\top$ \Comment $x$ coordinates
+\Statex $Y = (y_1,\dots,y_m)^\top$ \Comment $y$ coordinates
+
+\Function{FitModel}{$X,Y$}
+	\State build $\Phi(X)$ \Comment kernel matrix
+	\State \Return $\left(\Phi(X)^\top \Phi(X)\right)^{-1} \Phi(X)^\top Y$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+Given the coordinate $X = (x_1,\dots,x_m)^\top \in \mathbb{R}^m$ and $Y = (y_1,\dots,y_m)^\top \in \mathbb{R}^m$ of a set of points, the model fitting is performed minimizing the mean square error:
+\begin{equation}
+E(\bm{\sigma}) = \frac{1}{2} \|Y - f\left(X;\bm{\sigma}\right) \|^2
+\end{equation}
+over the model's parameters $\bm{\sigma} \in \mathbb{R}^n$, where the model function $f$ is applied element-wise on the components $x_i$ of $X$.
+The result is the parameters' vector $\bm{\sigma}^* = \left(\sigma_1^*,\dots,\sigma_n^*\right)^\top$ that satisfy:
+\begin{equation}
+\bm{\sigma}^* = \min_{\bm{\sigma}} E(\bm{\sigma}) = \min_{\bm{\sigma}} \frac{1}{2} \|Y - f\left(X;\bm{\sigma}\right) \|^2
+\end{equation}
+Exploiting the linearity of $f$ respect to $\bm{\sigma}$:
+\begin{equation}
+f\left(x;\bm{\sigma}\right) = \sum_{i=1}^{n} \sigma_i \phi_i(x)
+\end{equation}
+the function evaluation $f\left(X;\bm{\sigma}\right)$ can be rewritten as:
+\begin{equation}
+f\left(X;\bm{\sigma}\right) = \Phi(X)\bm{\sigma}
+\end{equation}
+where the matrix $\Phi(X) \in \mathbb{R}^{m\times n}$ is constructed in the following way:
+\begin{equation}
+\Phi(X) = \begin{pmatrix}
+\phi_1(x_1) & \phi_2(x_1) &  \dots & \phi_n(x_1) \\
+\phi_1(x_2) & \phi_2(x_2) &  \dots & \phi_n(x_2) \\
+\vdots & \vdots &\ddots & \vdots\\
+\phi_1(x_m) & \phi_2(x_m) &  \dots & \phi_n(x_m) \\
+\end{pmatrix}
+\end{equation}
+
+The problem can be expressed as:
+\begin{equation}
+\bm{\sigma}^* = \min_{\bm{\sigma}} \frac{1}{2} \|Y - \Phi(X)\bm{\sigma} \|^2
+\end{equation}
+from which is evident that  $E(\bm{\sigma})$ is a convex function of  $\bm{\sigma}$.
+From the convex optimization theory, follows that if a local minimum exists, it is also a global minimum \cite{boyd2004convex}.
+Therefore $\bm{\sigma}^*$ must be solution of:
+\begin{equation}
+\frac{\partial E}{\partial \bm{\sigma}} = \bm{0}
+\end{equation}
+Expressing the equation as:
+\begin{equation}
+\frac{\partial}{\partial \bm{\sigma}} \frac{1}{2}\left(Y - \Phi(X)\bm{\sigma}\right)^\top\left(Y - \Phi(X)\bm{\sigma}\right) = \bm{0}
+\end{equation}
+it can be shown that the solution is:
+\begin{equation}
+\bm{\sigma}^* = \left(\Phi(X)^\top \Phi(X)\right)^{-1} \Phi(X)^\top Y
+\end{equation}
+The matrix $\left(\Phi(X)^\top \Phi(X)\right)^{-1} \Phi(X)^\top$ is called Moore-Penrose pseudoinverse of $\Phi(X)$ and can be efficiently computed from the QR factorization \cite{faddeev2007computational}.
+
+
+\FloatBarrier
+\subsection{New model creation}
+\label{ss:newmod}
+
+\begin{algorithm}
+\caption{New models creation}
+\label{alg:newmod}
+\begin{algorithmic}[1]
+\Input
+\Statex $B_{\text{lm}} = \{rr_1, \dots, rr_n\}$ \Comment lane markings buffer
+\Statex $L$ \Comment estimated models
+
+\Function{SpawnNewModels}{$B_\text{lm}, L$}
+	\If{$L = \emptyset$}	\Comment perform pre-association
+		\ForAll{$r_i, r_j, i\ne j \in B_\text{lm}$}
+			\State $d_i,o_i \gets \Call{Displacement}{r_i}, \Call{Orientation}{r_i}$
+			\State $d_j,o_j \gets \Call{Displacement}{r_j}, \Call{Orientation}{r_j}$
+			\If{$|d_i-d_j| < \text{Th}_d$ \AAnd $|o_i-o_j| < \text{Th}_o$}
+				\State merge $r_i$ and $r_j$
+			\EndIf
+		\EndFor
+	\EndIf
+	
+	\ForAll{$r_i, r_j, i\ne j \in B_\text{lm}$}
+		\State $d_i,d_j \gets \Call{Displacement}{r_i}, \Call{Displacement}{r_j}$
+		\If{$w_{min} < |d_i-d_j| < w_{max}$} \Comment min and max lane width
+			\State $X, Y \gets $ points of $r_i$ and $r_j$
+			\State $l \gets \Call{FitModel}{X, Y}$
+			\If{$l$ is feasible}
+				\If{$L = \emptyset$ \Or $\nexists \hat{l} \in L \vert \Not \Call{Compatible}{l,\hat{l}}$ }
+					\State $L \gets \{L, l\}$
+				\EndIf
+			\EndIf
+		\EndIf
+	\EndFor
+\EndFunction
+\algstore{spawn}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\begin{algorithmic}[1]
+\algrestore{spawn}
+\Function{Compatible}{$l, \hat{l}$} \Comment $l$ new model, $\hat{l}$ estimated model
+	\State $Y = \{y_1, \dots, y_n\} \gets $ $y$-samples of $l$
+	\State $Y_{av}, Y_{var} \gets $ average and variance of $Y$
+	
+	\State $\hat{Y} = \{\hat{y}_1, \dots, \hat{y}_n\} \gets $ $y$-samples of $\hat{l}$
+	\State $\hat{Y}_{av}, \hat{Y}_{var} \gets $ average and variance of $\hat{Y}$
+	
+	\If{$|Y_{av} - \hat{Y}_{av}| < w_{min}$ \Or $|Y_{var} - \hat{Y}_{var}| > \text{Th}$}
+		\State \Return \False
+	\Else
+		\State \Return \True
+	\EndIf
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+The initialization of new lane models is performed through the analysis of lane markings alone.
+In particular, the lane marking buffer is searched for couple of road reference that are not associated to the same model and are placed at a relative distance compatible with a lane.
+
+If no models are currently being estimated, the road references from lane markings are subject to a pre-association phase that merge together measures that correspond to the same physical marking, as determined by the position and orientation of the road references.
+
+To initialize a new model, the road references are required to have a minimum length and to have been perceived for a minimum time span.
+These checks help avoid the initialization of spurious models coming from plausible false detections.
+Another condition is that the model fit procedure gives a bounded residual, meaning that the two markings need to have a similar shape and compatible with possible road models.
+
+When new models are created, they are checked against some validation criteria like having limited lateral offset, curvature and orientation offset.
+Moreover, when there other models already exist, these are used to ensure that the new models don't lay in the area of an existing lane and that the shape is consistent withing the same road.
+The initial width for the new models is set to a default parameter and later refined with lane markings.
+
+
+\FloatBarrier
+\subsection{Output computation}
+
+\begin{algorithm}
+\caption{Output computation}
+\label{alg:out}
+\begin{algorithmic}[1]
+\Input
+\Statex $L$ \Comment estimated models
+
+\Function{ComputeOutput}{$L$}
+	\State $O \gets \{\}$
+	\ForAll{$l \in L$}
+		\State $\sigma \gets $ model parameters of $l$
+		\State $P = \left\{p_i = \colvec2{x_i}{y_i} \vert y_i = f(x_i;\sigma)\right\}$	\Comment position sampled from the model
+		\State $\Theta = \left\{\theta_i = \atan\left(f^\prime(x_i; \sigma)\right)\right\}$	\Comment orientation of the lane
+		\State $K = \left\{ \left[\frac{f^{\dprime}(x_i; \sigma)}{1 + f^\prime(x_i; \sigma)^2}\right]^{\frac{3}{2}} \right\}$	\Comment curvature of the lane
+		\State $O \gets \{O, P, \Theta, K \}$
+	\EndFor
+	
+	\State \Return $O$
+\EndFunction
+
+\end{algorithmic}
+\end{algorithm}
+
+The final step of the algorithm is the output computation.
+This output is intended to be used as a navigation reference for the planning stage.
+
+To comply with the planner requirements, the Cartesian coordinates of the lanes' centerline must be augmented with orientation, curvature and width.
+While the width is directly estimated, the orientation and curvature can be easily recovered from the first and second derivative of the lane model $f$.
+Each point $p_i = \colvec2{x_i}{y_i}$ has orientation and curvature equal to:
+\begin{equation}
+	\theta_i = \atan\left(f^\prime(x_i)\right)
+\end{equation}
+\begin{equation}
+	\kappa_i = \left[\frac{f^{\dprime}(x_i)}{1 + f^\prime(x_i)^2}\right]^{\frac{3}{2}}
+\end{equation}
+
+Based on proximity considerations, the lanes are also ordered and the left-right relationship are reflected in the data structure used to communicate with the planner.
+
+\FloatBarrier
+\section{Results}
+
+The road path estimation algorithm has been successfully deployed on DEEVA.
+It enabled stable and comfortable navigation with reference from sensory input.
+Quantitative results are presented for two different scenarios, indicated with I and II.
+These two test case feature different environments with distinct challenges.
+
+The results are presented using a simple 2\super{nd} order polynomial as lane model:
+\begin{equation}
+f(x;\sigma) = \sigma_0 + x \sigma_1 + x^2 \sigma_2
+\end{equation}
+This model, while being very simple, it's sufficient to represent a variety of situations and shows a good compromise between noise rejection and expressive power.
+
+The ground truth used to provide the results is obtained from the CenterNET annotation laps: it's the recorded position of the car driven in the middle of the lane (see section \ref{sss:semi} for details).
+For this reason, it should be kept in mind that the accuracy of the ground truth itself is within the limits of human driving.
+The error is presented as the distance of the estimated centerline from the ground truth and is divided based on the distance of the estimate from the car.
+Note that the most relevant error is the closest to the car (within the first 10 meters), because it's the one actually used to navigate.
+The accuracy of the prediction further from the car it's still important to plan the path ahead, but before the vehicle reaches those points they will be iteratively recomputed.
+To highlight the improvement due to the fusion of multiple source, the error will also be computed using lane markings as the only input. %a subset of the possible inputs.
+
+To present a fair evaluation, in both scenarios the results exclude the roundabouts because they're beyond the limits of both the perception system and the lane model representation.
+
+The following sections presents the details and results for the two scenarios.
+
+\FloatBarrier
+\subsection{Scenario-I}
+
+The first presented test case, scenario-I, is a rural road with two lanes for each driving direction, corresponding to the ``Parma fiere'' area, picture \ref{img:fiere-maps}.
+Figure \ref{img:fiere} shows a camera image of the environment in the condition used for testing.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap2/fiere-maps}
+    \caption{Parma fairs, with track highlighted in red.\label{img:fiere-maps}}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap2/fiere}
+        \caption{example of scenario-I}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.45\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap2/fiere-turn}
+        \caption{long turn\label{img:fiere-turn}}
+    \end{subfigure}
+    
+    \caption[Test scenario-I]{Examples of test scenario I.\label{img:fiere}}
+\end{figure}
+
+In scenario-I the lane markings are quite visible and part of the course is lined by a guard rail.
+Due to the relatively high speed of the track, the algorithm should provide an estimation of, at least, 40m.
+The major difficulty is represented by a long turn driven in both ways, shown in picture \ref{img:fiere-turn}.
+Figure \ref{img:fiere-track} shows the track plot where the red areas correspond to roundabouts and have been removed from error computations.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap2/fiere-track}
+    \caption{Scenario-I track.\label{img:fiere-track}}
+\end{figure}
+
+The global error statistics are:
+\begin{center}
+\begin{tabular}{|c|c|c|c| }
+\hline
+\multicolumn{4}{|c|}{\textsc{ Global }}
+\\\hline
+\bf Distance [m] & \bf Average [m] & \bf Max [m] & \bf Std [m]\\\hline
+<10 & 0.056 & 0.33 & 0.05 \\
+10-20 & 0.079 & 0.48 & 0.067 \\
+20-30 & 0.12 & 0.65 & 0.11 \\
+30-40 & 0.17 & 1.1 & 0.19 \\
+40-50 & 0.24 & 1.8 & 0.27 \\
+50-60 & 0.26 & 1.3 & 0.29 \\
+\hline
+\end{tabular}
+\end{center}
+Note that, close to the car, the maximum error is less than 40cm, which is enough to safely navigate the road that has a lane width of 3.4m.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap2/fiere-track-error2}
+    \caption{Error on the track.\label{img:fiere-track-error}}
+\end{figure}
+Image \ref{img:fiere-track-error} shows the error within the first 10 meters plotted on the track.
+
+To gain intuition of the value added with the fusion of different informations, the next table report the error obtained using only lane markings:
+\begin{center}
+\begin{tabular}{|c|c|c|c| }
+\hline
+\multicolumn{4}{|c|}{\textsc{ Lane markings only }}
+\\\hline
+\bf Distance [m] & \bf Average [m] & \bf Max [m] & \bf Std [m]\\\hline
+<10 & 0.16 & 0.85 & 0.15 \\
+10-20 & 0.15 & 0.78 & 0.15 \\
+20-30 & 0.16 & 0.85 & 0.15 \\
+30-40 & 0.17 & 1.1 & 0.19 \\
+40-50 & 0.24 & 1.7 & 0.27 \\
+50-60 & 0.24 & 1.3 & 0.33 \\
+\hline
+\end{tabular}
+\end{center}
+Note how, due to the good visibility of lane markings, the average error is very similar.
+However in the proximity of the vehicle, using other informations improves and stabilizes the estimation, reducing also the maximum error.
+
+To provide a further hints on the filtering action of the algorithm, in figure \ref{img:raw-meas} a detail of the course is plotted with all the raw measures overlaid.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap2/raw-meas-map}
+        \caption{Areas where the raw measurements are shown.}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap2/raw-meas}
+        \caption{Central roundabout}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap2/raw-meas2}
+        \caption{Long turn}
+    \end{subfigure}
+    
+    \caption{Raw measures in scenario-I.\label{img:raw-meas}}
+\end{figure}
+
+
+\FloatBarrier
+\subsection{Scenario-II}
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap2/parmamia1}
+        \caption{Cluttered urban environment.}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.45\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap2/parmamia-turn}
+        \caption{Tight turn with little indicators.\label{img:pm-turn}}
+    \end{subfigure}
+    
+    \caption{Test scenario-II: Parmamia.\label{img:parmamia}}
+\end{figure}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap2/parmamia-map}
+    \caption{Satellite view of test scenario-II.\label{img:parmamia-map}}
+\end{figure}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap2/parmamia-track}
+    \caption[Track of test scenario-II.]{Track of test scenario-II. Red areas correspond to roundabouts and the green square indicates the hardest pass of the course.\label{img:parmamia-track}}
+\end{figure}
+
+The second test case, shown in image \ref{img:parmamia}, comes from a urban environment with a single lane for driving direction.
+It corresponds to the ``Parmamia'' area in the city of Parma, image \ref{img:parmamia-map}.
+This scenario is much more challenging as it features tight turns and a cluttered environment that induces many false detections.
+It also pushes to the limit the simple 2\super{nd} order polynomial model.
+
+The hardest segment is a narrow road, without lane markings and little of other indicators, that exhibits a turn close to 90$^\circ $ followed by a change in the curvature direction, figure \ref{img:pm-turn} corresponding to the green area in plot \ref{img:parmamia-track}.
+This is the only situation where the algorithm is not able to consistently provide a navigation reference.
+It would be possible if the parameters were tuned specifically for this case, but the settings are kept constant for all the run.
+
+The global error statistics are:
+\begin{center}
+\begin{tabular}{|c|c|c|c| }
+\hline
+\multicolumn{4}{|c|}{\textsc{ Global }}
+\\\hline
+\bf Distance [m] & \bf Average [m] & \bf Max [m] & \bf Std [m]\\\hline
+<10 & 0.16 & 1.5 & 0.13 \\
+10-20 & 0.25 & 2.3 & 0.19 \\
+20-30 & 0.46 & 4.8 & 0.4 \\
+30-40 & 0.59 & 4.6 & 0.37 \\
+\hline
+\end{tabular}
+\end{center}
+and image \ref{img:parmamia-track-error} shows how the error is distributed in the track.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap2/parmamia-track-error}
+    \caption{Distribution of scenario-II errors on the map.\label{img:parmamia-track-error}}
+\end{figure}
+Note how the biggest error correspond to the left turn at the top: right after the turn the model is invalidated because the sensible detections becomes very sparse and, due to model limitations, the algorithm is unable to perform correct associations.
+This situation is depicted in figure \ref{img:pm-raw-turn}.% by the lack of sensible detections and the position error increases up to 1.5m.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap2/pm-raw-meas-map}
+        \caption{Areas where the raw measurements are shown.}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap2/pm-raw-meas2}
+        \caption{Left turn on top. \label{img:pm-raw-turn}}
+    \end{subfigure}
+\end{figure}
+\begin{figure}[h]\ContinuedFloat
+    \centering
+    \begin{subfigure}[b]{0.6\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap2/pm-raw-meas1}
+        \caption{Bottom straight road.}
+    \end{subfigure}
+    
+    \caption{Scenario-I raw measures.\label{img:pm-raw-meas}}
+\end{figure}
+
+The errors obtained using only lane markings are the following:
+\begin{center}
+\begin{tabular}{|c|c|c|c| }
+\hline
+\multicolumn{4}{|c|}{\textsc{ Lane markings only }}
+\\\hline
+\bf Distance [m] & \bf Average [m] & \bf Max [m] & \bf Std [m]\\\hline
+<10 & 0.35 & 7.8 & 0.46 \\
+10-20 & 0.75 & 25 & 1.7 \\
+20-30 & 0.53 & 6.2 & 0.8 \\
+30-40 & 0.71 & 6.1 & 1.1 \\
+\hline
+\end{tabular}
+\end{center}
+It's evident that the fusion of multiple indicators improves the results and, especially, increases the overall robustness as indicated by the difference in the maximum error.
+
+\FloatBarrier
+\section{Conclusions and future development}
+
+The previous section introduced a fusion algorithm for road-path estimation from multiple road indicators.
+The tests conducted on different scenarios point out the ability of the proposed approach to leverage the different information sources and provide a stable measure of the road path.
+It shows consistent improvement over the estimation from lane markings only in terms of accuracy and stability of the measure.
+The algorithm was also successfully employed on DEEVA to perform autonomous navigation from sensory reference.
+
+There are however some limitations that must be highlighted.
+
+First, constraining the road model to be a {\em function} in body coordinate can be too limiting, especially in urban environment.
+In particular roundabouts cannot be represented because the lane has multiple $y$ values for the same $x$.
+This limitations could be removed switching to a bi-dimensional approach, like potential fields, but this would greatly impair the ability to ignore false detection.
+Overall, the benefits of imposing a model seems to overcome the shortcomings.
+Another problem with using a fixed model is that it can fail to let the algorithm adapt to the changing condition of the road.
+If we had clues about the approximate shape of the road, coming for example from ADAS maps, the algorithm could adapt the model to the actual conditions.
+For example, knowing that a road is straight, the algorithm could use first grade polynomial further improving the noise rejection.
+
+The other major limitation is the need of manual parameter tuning.
+The procedure's outcome depends on many configurations parameters that need to be adjusted for the different environments.
+To overcome this problem, the algorithm could adjust the additional offsets $\rho$ observing the offset with respect to the associated lane markings.
+Such process would introduce more variance in the estimation, but could be able to adapt the parameters to a change in the environment.
+
+
 
 
 
