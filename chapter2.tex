@@ -46,27 +46,54 @@ The fusion algorithm leverage all the pertinent features available on the DEEVA'
 \item[Lane markings]: the lane boundaries are identified with a lane marking detector based on \cite{5548028}.
 Using a IPM transform, the markings detected in the image are projected on the road plane and their Cartesian coordinates, with respect to the car body, are computed.
 As already discussed, various condition can hinder the marking detection and this feature is not available in all the roads.
-Figure \ref{} provides some examples of output from the lane marking detector.
+Figure \ref{img:lm1} provides some examples of output from the lane marking detector.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{cap2/lm1}
+    \caption{Lane markings detection output.\label{img:lm1}}
+\end{figure}
 
 \item[CenterNET]: the center of the ego-lane is detected with the newly introduced CenterNET.
 Similarly to lane markings, the Cartesian coordinates of the centerline are recovered with the IPM transform.
 CenterNET exploits many different visual features, but it's subject to the camera's failure modes.
 Moreover, being a machine learning application, its stability can only be statistically assessed and some unexpected input can induce detection errors.
-Some output examples are shown in figure \ref{}.
+Some output examples are shown in section \ref{ss:cn-res}.
 
 \item[Barriers, curbs]: the disparity image from the FFN couple is used to gain further information about the road border.
 Vertical contiguous barriers and curbs are detected and used as indicators of the road boundaries.
 Using the disparity information, these features natively provides the Cartesian coordinates.
 The performance of these applications is directly related to the quality of the disparity information.
 Adversarial lightning conditions and lack of textures can prove a serious challenge for stereo matching algorithms with consequent degrade of the detection accuracy.
-Examples of barriers and curbs detection are depicted in figure \ref{}.
+Examples of barrier and curb detections are depicted in figure \ref{img:bc}.
+\begin{figure}[h]
+	\centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap2/brr}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap2/crb}
+    \end{subfigure}
+    \caption{Barriers and curbs.\label{img:bc}}
+\end{figure}
 
 \item[RADAR obstacles]: to provide robustness to the camera's failure mode, the RADAR information is integrated.
 RADAR provides a very reliable detection for some kind of road boundaries.
 Light poles, street signs and, occasionally, trees are good indicators of the road border in urban environment.
 In the highway scenario the guardrail marks a neat boundary and when driving tunnels their walls play the same role.
 While being reliable, the RADAR information is also very poor in semantic and should be used with care especially at long detection range.
-Figure \ref{} shows some examples of road boundaries properly detected from the RADAR.
+Figure \ref{img:rdr} shows some examples of road boundaries properly detected from the RADAR.
+\begin{figure}[h]
+	\centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap2/rdr1}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap2/rdr2}
+    \end{subfigure}
+    \caption{Image and corresponding radar echoes.\label{img:rdr}}
+\end{figure}
 \end{description}
 
 All the mentioned measures are, somehow, affected by noise, so the fusion algorithm must properly deal with detections imprecisions.
@@ -772,7 +799,7 @@ For example, knowing that a road is straight, the algorithm could use first grad
 The other major limitation is the need of manual parameter tuning.
 The procedure's outcome depends on many configurations parameters that need to be adjusted for the different environments.
 To overcome this problem, the algorithm could adjust the additional offsets $\rho$ observing the offset with respect to the associated lane markings.
-Such process would introduce more variance in the estimation, but could be able to adapt the parameters to a change in the environment.
+Such process would introduce more variance in the estimation, but could be able to adapt the parameters to the changes in the environment.
 
 
 

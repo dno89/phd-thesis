@@ -524,6 +524,7 @@ The inference part takes this feature vector and, using fully connected layers, 
 
 The next sections provide a detailed description of each part.
 
+\FloatBarrier
 \subsubsection{Feature extraction}
 
 The feature extraction part is responsible, as the name suggests, for extracting a vector of relevant features from the image.
@@ -536,16 +537,54 @@ Since CenterNET is not performing classification, but actual detection I decided
 The removal of pooling layers has another practical advantage: it reduces the size of intermediate data the network needs to store.
 Making the network smaller in memory allows bigger batches to be processed at the same time, effectively speeding up the training process.
 
-The results are provided for 2 different variants of feature extraction: {\em Type-I} and {\em Type-II}, detailed in table \ref{} and \ref{} respectively.
+The results are provided for 2 different variants of feature extraction: {\em Type-I} and {\em Type-II}, detailed in table \ref{tb:cn-tI} and \ref{tb:cn-tII} respectively.
 Both Type-I and Type-II include a dropout layer\cite{DROPOUT} to regularize the network.
 
 %A comparison is also performed against the results obtained with a VGG-XXX model pretrained on ImageNet, with and without fine tuning.
+\begin{table}
+\centering
+\begin{tabularx}{\textwidth}{|c|c|X|}
+\hline
+\# & \bf Layer type & \bf Parameters \\\hline
+1 & 2D convolution & kernel=$5\times 5$, channels=$1\to 12$, stride=$1,1$\\\hline
+2 & leaky ReLU & leak=$0.1$\\\hline
+3 & 2D convolution & kernel=$5\times 5$, channels=$12\to 12$, stride=$1,1$\\\hline
+4 & leaky ReLU & leak=$0.1$\\\hline
+5 & 2D convolution & kernel=$5\times 5$, channels=$12\to 12$, stride=$1,1$\\\hline
+6 & leaky ReLU & leak=$0.1$\\\hline
+7 & dropout & p=$0.3$\\\hline
+8 & 2D convolution & kernel=$5\times 5$, channels=$12\to 12$, stride=$2,2$\\\hline
+9 & leaky ReLU & leak=$0.1$\\\hline
+10 & 2D convolution & kernel=$5\times 5$, channels=$12\to 12$, stride=$2,2$\\\hline
+11 & leaky ReLU & leak=$0.1$\\\hline
+12 & 2D convolution & kernel=$5\times 5$, channels=$12\to 4$, stride=$2,2$\\\hline
+\multicolumn{3}{|c|}{feature vector of 1056 elements}\\\hline
+\end{tabularx}
+\caption{Network architecture for type-I feature extraction.\label{tb:cn-tI}}
+\end{table}
 
+\begin{table}
+\centering
+\begin{tabularx}{\textwidth}{|c|c|X|}
+\hline
+\# & \bf Layer type & \bf Parameters \\\hline
+1 & 2D convolution & kernel=$5\times 5$, channels=$1\to 64$, stride=$2,2$\\\hline
+2 & leaky ReLU & leak=$0.1$\\\hline
+3 & 2D convolution & kernel=$5\times 5$, channels=$64\to 64$, stride=$2,2$\\\hline
+4 & leaky ReLU & leak=$0.1$\\\hline
+5 & dropout & p=$0.3$\\\hline
+6 & 2D convolution & kernel=$5\times 5$, channels=$64\to 64$, stride=$2,2$\\\hline
+7 & leaky ReLU & leak=$0.1$\\\hline
+8 & 2D convolution & kernel=$5\times 5$, channels=$64\to 64$, stride=$1,1$\\\hline
+\multicolumn{3}{|c|}{feature vector of 1050 elements}\\\hline
+\end{tabularx}
+\caption{Network architecture for type-II feature extraction.\label{tb:cn-tII}}
+\end{table}
 
+\FloatBarrier
 \subsubsection{Inference}
 
 The inference part makes the actual prediction of the centerline position using the extracted feature vector.
-Using fully connected layers, this section contains the vast majority of the network parameters: XX\% for Type-I and YY\% for Type-II.
 
 The inference block produces a fixed-size centerline prediction, meaning that the final layer outputs a vector of $N$ values representing the position of the centerline on $N$ rows of the image selected in advance.
 To train such a network, only the training sample containing a label for {\em all} the rows are used.
@@ -567,7 +606,25 @@ The figure \ref{img:cl_diff} show two examples of different centerline length fo
 \end{figure}
 
 Finally, batch normalization \cite{BATCHNORM} is applied to the initial feature vector to speedup the learning process and additional regularization is obtained with another dropout layer.
-Table \ref{} detail the structure of the inference block.
+Table \ref{tb:cn-inf} details the structure of the inference block, where $N$ is the size of the feature vector and $M$ is the size of the output which is the number of rows for which the network provides a prediction.
+Using fully connected layers, this section contains the vast majority of the network's parameters.
+Assuming an output dimension of 66 rows, the inference block contains 99.95\% of the 1608576 parameters for Type-I and 99.29\% of 1804399 for Type-II.
+
+\begin{table}
+\centering
+\begin{tabularx}{\textwidth}{|c|c|X|}
+\hline
+\# & \bf Layer type & \bf Parameters \\\hline
+1 & leaky ReLU & leak=$0.1$\\\hline
+2 & batch normalization & \\\hline
+3 & linear layer & size=$N \to 1000$\\\hline
+4 & leaky ReLU & leak=$0.1$\\\hline
+5 & linear layer & size=$1000 \to 500$\\\hline
+6 & leaky ReLU & leak=$0.1$\\\hline
+7 & linear layer & size=$500 \to M$\\\hline
+\end{tabularx}
+\caption{Inference architecture.\label{tb:cn-inf}}
+\end{table}
 
 %TODO add adaptive results?? NO CAZZO, non c'e' tempo
 
@@ -577,6 +634,7 @@ Table \ref{} detail the structure of the inference block.
 \subsection{Training}
 
 \subsubsection{Loss function}
+\label{ss:lf}
 
 The loss function used to train the CenterNET is a weighted variant of the standard MSE\footnote{Mean Squared Error} loss.
 %The conversion of a detection error in the image to the relative 
@@ -584,8 +642,13 @@ Since the same detection error at different rows corresponds to different errors
 In particular, the top rows of the image correspond to road points that are further away, so they're assigned a bigger weight.
 To obtain a detection error that relate directly to the error projected in the world and measured in meters, the road is assumed to be a flat plane, corresponding to $Z=-h$, where $h$ is the height of the INS reference system from the ground.
 With this simplifying assumption, knowing the camera calibration, it is possible to compute the IPM\cite{Mallot1991} transformation and know the world coordinate of the image points projected on the road.
-Leveraging the IPM, every row is assigned a weight equal to the $Y$ displacement of the projected point, relative to a 1 pixel displacement in the image, as shown in figure \ref{}.
-Image \ref{} shows the weight given the row index (starting from the top of the image).
+Leveraging the IPM, every row is assigned a weight equal to the $Y$ displacement of the projected point, relative to a 1 pixel displacement in the image, as shown in figure \ref{img:cn-weight}.
+% Image \ref{} shows the weight given the row index (starting from the top of the image).
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{cap1/cn-weight}
+    \caption{The weights are the Cartesian displacement corresponding to a 1pixel error in the image.\label{img:cn-weight}}
+\end{figure}
 
 So the final form of the loss function is:
 \begin{equation}
@@ -619,29 +682,141 @@ The validation error is computed every 20 iterations and the training is halted 
 
 \FloatBarrier
 \subsection{Results}
+\label{ss:cn-res}
 
-%TODO: report result with error at different distances...
-The table \ref{} report the average test error, summarizing the training results.
-The error is expressed in meters and represents the equivalent average detection error on the road plane.
-This measure reflects directly the reliability of the detection in terms of autonomous navigation and it is the most relevant in the context of this research.
+The table \ref{tb:cn-res} report the error statistics on the test set.
+The ``global'' error is obtained averaging over all the rows, while the various distance ranges consider only the rows that, on the road plane, correspond to that longitudinal distance.
+The error is expressed in meters and is obtained with the weights detailed in \ref{ss:lf}.  % and represents the equivalent average detection error on the road plane.
+This measure reflects directly the reliability of the detection in terms of autonomous navigation, which is the most relevant in the context of this research.
+From the results emerges that the two architectures perform similarly, but Type-II is consistently able to achieve lower average error and variance, while Type-I yields the minimum max error.
 
-%TODO add description here. comment results
-In some cases, while being different from the ground-truth label the network's result is absolutely acceptable, like in \ref{}.
+\begin{table}
+\centering
+\begin{tabular}{|c|c|c|c|}
+\hline
+ & & \bf Type-I & \bf Type-II \\\hline
+\multirow{3}{*}{\rotatebox[origin=c]{90}{\textsc{<10m}}} & avg & 0.080 & \bf 0.071\\
+& max & \bf 0.72 & 0.91\\
+& std & 0.085 & \bf 0.079\\\hline
+\multirow{3}{*}{\rotatebox[origin=c]{90}{\textsc{10-20m}}} & avg & 0.11 & \bf 0.095\\
+& max & \bf 1.2 & 1.3\\
+& std & 0.12 & \bf 0.10\\\hline
+\multirow{3}{*}{\rotatebox[origin=c]{90}{\textsc{20-30m}}} & avg & 0.21 & \bf 0.17\\
+& max & \bf 2.9 & 3.0\\
+& std & 0.26 & \bf 0.22\\\hline
+\multirow{3}{*}{\rotatebox[origin=c]{90}{\textsc{Global}}} & avg & 0.11 & \bf 0.097\\
+& max & \bf 1.1 & \bf 1.1\\
+& std & 0.11 & \bf 0.097\\\hline
+\end{tabular}
+\caption{Training results.\label{tb:cn-res}}
+\end{table} %TODO: update results for tI-DSA-nD-nB
 
 Note that the average error for XXX is about YYYcm, which is in the precision threshold that can be expected from the human-driven annotation lap.
 
 Due to the novelty details of this application, there are no state of the art results to compare with.
 The presented state of the art in lane detection provides only qualitative results and they solely concern lane markings detection.
-% Compared with the state of the art in lane detection, Moreover this result is difficult to compare with other lane detection approaches' performances because they mostly report qualitative result.
 Moreover the detection error in the image is loosely related to the quality of the detected path, which is also not directly available, while the reported results for CenterNET are immediately relevant for the autonomous navigation task.
 
-The images \ref{},\ref{} and \ref{} show some good results taken from the test set, while figures \ref{},\ref{} and \ref{} show examples of prediction failures.
-%TODO: comment good and bad examples.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-good2}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-good3}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-good4}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-good6}
+    \end{subfigure}
+   
+    \caption[CenterNET good predictions]{CenterNET good predictions (red) with annotation (green).\label{img:cn-good}}
+\end{figure}
 
-A notable result is ability of the CenterNET to generalize the concept of ``ego lane'' with less than 4\% of the examples taken in the left lane.
-The network shows a consistent detection of the ego-lane even across lane change, like shown in figure \ref{}.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-bad4}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-bad2}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-bad3}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-bad1}
+    \end{subfigure}
+   
+    \caption[CenterNET prediction failures]{CenterNET prediction failures (red) with ground truth (green).\label{img:cn-bad}}
+\end{figure}
 
-In the same way, also in the nighttime environment (about 1\% of training examples) the network shows consistent performance, figure \ref{}.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-bad-good2}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-bad-good3}
+    \end{subfigure}
+       
+    \caption{CenterNET acceptable predictions (red) with ground truth (green).\label{img:bad-good}}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-good1}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-good5}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-good8}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-good9}
+    \end{subfigure}
+   
+    \caption[CenterNET predictions in adverse lighting]{CenterNET predictions in adverse lighting (red) with ground truth (green).\label{img:cn-good-adv}}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-good7}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap1/cn-good10}
+    \end{subfigure}
+       
+    \caption[CenterNET predictions in nighttime environment]{CenterNET in nighttime environment (red) with ground truth (green).\label{img:cn-night}}
+\end{figure}
+
+The images \ref{img:cn-good} show some good results taken from the test set, while in \ref{img:cn-bad} there are examples of prediction failures.
+%Due to the semi-automatic procedure, the dataset itself contains some annotation errors
+In some cases, while being different from the ground-truth label, the network's result is acceptable, like in \ref{img:bad-good}.
+
+A notable result is the ability of the network to produce reasonable predictions in adverse lighting conditions.
+Images \ref{img:cn-good-adv} shows example with hard shadows, sun reflection and partial blinding.
+In the same way, also in the nighttime environment (about 1\% of training examples) the network shows consistent performance, figure \ref{img:cn-night}.
+
+
+%A notable result is ability of the CenterNET to generalize the concept of ``ego lane'' with less than 4\% of the examples taken in the left lane.
+%The network shows a consistent detection of the ego-lane even across lane change, like shown in figure \ref{}.
 
 \FloatBarrier
 \subsection{Conclusions and future development}
@@ -654,8 +829,8 @@ It also handles arbitrary road shape, without limitations to predefined models.
 Moreover, the newly introduced semi-automatic annotation procedure enables fast and efficient production of training examples, making possible to handle arbitrary scenarios within a short development time.
 
 CenterNET has been successfully deployed on DEEVA, helping with the task of autonomous navigation in difficult environment.
-More results will be presented in the XXX %TODO....
-chapter.
+% More results will be presented in the XXX %TODO....
+% chapter.
 
 There are however some limitations that must be highlighted.
 
