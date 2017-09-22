@@ -1,0 +1,100 @@
+\chapter{Planning: Local Trajectory Computation}
+\thispagestyle{empty}
+
+{                                               %Eventuale citazione
+\flushright\footnotesize
+\textit{Citazione (l1)}\\
+\textit{Citazione (l2)}\\
+\vspace{0.2cm}
+\textrm{-- Autore Citazione}\\
+\vspace{1.0cm}
+}                                               %Fine Eventuale citazione
+
+
+\section{State of the art}
+
+The problem of planning arises in any case where there is an agent that needs to achieve some goal through actions.
+This problem is ubiquitous in robotics and it is of central importance for autonomous vehicles.
+
+The formulations of the planning problem are as various as its possible applications.
+In the context of autonomous driving, in the most general terms, {\em planning} refers to the process through which the vehicle exhibits intelligent behavior given an understanding of the surrounding environment.
+This general definition is usually broken down into 3 levels of decreasing abstraction:
+\begin{description}
+	\item[Route planning:] this is the highest level of abstraction in the planning process.
+	The goal is to select a route through the road network that would take the vehicle from the current position to the requested destination.
+	The road network is normally represented as a directed graph and the problem reduces to graph path searching. 
+	However, due to the potential large (continental) scale of the graph, classic approaches like A* and Dijkstra \cite{zeng2009finding,dijkstra1959note} might be unfeasible and specialized large-scale algorithm must be used \cite{geisberger2012exact}.
+	This functionality is analogous to that of a GPS navigator and is required only to achieve autonomy of SAE level 3 or higher.
+	
+	\item[Behavioral planning:] once a sequence or roads has been set, the vehicle needs to navigate those roads and act according to the road infrastructure and other road participants.
+	Defining a sequence of driving behavior to safely navigate along the route is the task of the behavioral planner.
+	This refers to taking over the strategic aspects of driving, for example deciding when to change lane, stop at a stop line and yield at intersections.
+	The behavioral planning problem has a discrete nature and methods based on {\em finite state machines} have been the dominant approach for years \cite{buehler2009darpa}.
+	The need to model uncertainty and more complex interactions, led to the use of probabilistic planning formalisms based on Markov Decision Processes and their Partially-Observable variants \cite{brechtel2011probabilistic,ulbrich2013probabilistic}.
+	
+	\item[Local trajectory planning:] this is the planning level with the lowest abstraction, that deals directly with the car movement.
+	After choosing a driving behavior, a motion planner is responsible for finding a reference trajectory that implements the required behavior.
+	The term {\em trajectory} is used to indicate a feasible series of states for the system (position and orientation for the car), with the additional information of the temporal instants they should be visited.% speed at which they should be visited.
+	There are several approaches to the solution of the motion planning problem.
+\end{description}
+
+In my work, I focused on the local trajectory planning.
+The problem can be formalized in the following way.
+Let $\mathcal{X}$ be the configuration manifold and $\mathcal{X}_{obs} \subseteq \mathcal{X}$ the set of configurations that results in the system being in collision with obstacles.
+Defining $\mathcal{X}_{free} = \mathcal{X} \smallsetminus \mathcal{X}_{obs}$ the set of free configurations and $\mathcal{X}_{goal}$ the set of target configurations, such that $\mathcal{X}_{goal} \cap \mathcal{X}_{free} \neq \emptyset$, the trajectory planning can be stated as finding a curve, function of time, $\pi: [0,T] \to \mathcal{X}$ such that:
+\begin{equation*}
+\begin{array}{lll}
+\pi(0) = \bm{x}_{init}&&\\
+\pi(T) \in \mathcal{X}_{goal}&&\\
+\text{subject to:}&&\\
+& \pi(t) \in \mathcal{X}_{free}&, \forall t \in [0,T]\\
+& D(\pi,\pi^\prime,\pi\dprime,\dots)&, \forall t \in [0,T]
+\end{array}
+\end{equation*}
+Where $D(\cdot)$ indicates a possible set of constrains that must be satisfied.
+In the simple setting, $\mathcal{X}$ is the pose of the car (2D position and orientation) and $D$ imposes the kinematic model dynamics and the limited curvature constraints, but higher order and more complex models might be used.
+The problem statement is usually reformulated to frame it in the context of the solution method applied, but the basics requirements stay the same: the trajectory must be feasible, free of collisions and reach some kind of goal.
+
+In the context of autonomous driving, there are three main approach families to the solution of this problem: lattice search, RRT and variational methods.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
