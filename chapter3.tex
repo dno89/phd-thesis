@@ -44,19 +44,355 @@ Let $\mathcal{X}$ be the configuration manifold and $\mathcal{X}_{obs} \subseteq
 Defining $\mathcal{X}_{free} = \mathcal{X} \smallsetminus \mathcal{X}_{obs}$ the set of free configurations and $\mathcal{X}_{goal}$ the set of target configurations, such that $\mathcal{X}_{goal} \cap \mathcal{X}_{free} \neq \emptyset$, the trajectory planning can be stated as finding a curve, function of time, $\pi: [0,T] \to \mathcal{X}$ such that:
 \begin{equation*}
 \begin{array}{lll}
-\pi(0) = \bm{x}_{init}&&\\
+\pi(0) = \textsc{z}_{init}&&\\
 \pi(T) \in \mathcal{X}_{goal}&&\\
 \text{subject to:}&&\\
 & \pi(t) \in \mathcal{X}_{free}&, \forall t \in [0,T]\\
 & D(\pi,\pi^\prime,\pi\dprime,\dots)&, \forall t \in [0,T]
 \end{array}
 \end{equation*}
-Where $D(\cdot)$ indicates a possible set of constrains that must be satisfied.
-In the simple setting, $\mathcal{X}$ is the pose of the car (2D position and orientation) and $D$ imposes the kinematic model dynamics and the limited curvature constraints, but higher order and more complex models might be used.
-The problem statement is usually reformulated to frame it in the context of the solution method applied, but the basics requirements stay the same: the trajectory must be feasible, free of collisions and reach some kind of goal.
+Where $D(\cdot)$ indicates a set of possible additional constrains that must be satisfied.
 
+In the context of autonomous cars, $\mathcal{X}$ is usually the pose ans speed of the vehicle so that $\textsc{z} = (x, y, \theta, v)^\top \in \mathcal{X} = \mathbb{R}^2\times \mathbb{S}^1 \times \mathbb{R}$ specifies the 2D position, orientation and speed of the vehicle.
+The car model is also subject to differential constraints that can be derived from the equivalent bicycle model \cite{de1998feedback}, shown in figure \ref{}.
+Assuming zero side-slip of the wheel, the kinematic equations are:
+\begin{equation}
+\label{eq:car-kin}
+\left\{\begin{matrix}
+\dot{x} &=& v \cos(\theta)\\
+\dot{y} &=& v \sin(\theta)\\
+\dot{v} &=& a(t)\\
+\dot{\theta} &=& \frac{v}{L} \tan \delta(t)
+\end{matrix}\right.
+\end{equation}
+where $\delta$ is the steering angle, $L$ is the car wheel-base and $a$ the car's longitudinal acceleration.
+The behavior of the system is determined by the control functions $\delta(t)$ and $a(t)$ that are subject to the constraints:
+\begin{equation}
+\label{eq:car-u-con}
+\begin{array}{ll}
+\delta_\text{min} \le \delta(t) \le \delta_\text{max} &, \forall t\\
+a_\text{min} \le a(t) \le a_\text{max} &, \forall t\\
+\end{array}
+\end{equation}
+that represent the intrinsics limits of the vehicle of having a minimum turning radius and limited acceleration/braking power.
+For a trajectory $\pi$ to be feasible, it must satisfy \eqref{eq:car-kin} and \eqref{eq:car-u-con} so they must be accounted in  $D(\cdot)$.
+
+%In the simple setting, $\mathcal{X}$ is the pose of the car (2D position and orientation) and $D$ imposes the kinematic and limited curvature constraints, but higher order and more complex models might be used.
+The problem statement is usually reformulated to frame it in the context of the solution method applied, but the basics requirements stay the same: the trajectory must be feasible, free of collisions and reach some kind of goal.
 In the context of autonomous driving, there are three main approach families to the solution of this problem: lattice search, RRT and variational methods.
 
+Lattice approaches reduce the planning problem to a graph search problem.
+The graph is generated from a set of proper motion primitives, also called generators, and exhibits a lattice structure meaning that each vertex can be expressed as a linear combination of the graph's generators.
+The lattice graph shows a regular structure, see image \ref{} for a comparison between lattice and non-lattice graphs taken from \cite{paden2016survey}.
+Choosing the appropriate motion primitives, this approach can easily handle dynamic-constrained system \cite{pivtoraiko2009differentially} and a trajectory can be generated including time in the space of the graph.
+Removing edges that intersects obstacles, the planning is then performed searching a path in the graph that reaches the goal region while optimizing some cost.
+
+RRT, which stands for {\em Rapidly exploring Random Trees}  \cite{lavalle2001randomized}, is another family of approaches that requires the search over a graph, but the graph generation process is profoundly different.
+The ``rapidly exploring'' property comes from the fact that the vertex of the graph are sampled from a distribution that covers all the available space.
+When a new vertex is drawn from the appropriate distribution, the graph is expanded including an additional vertex that connects the new one with the closest edge.
+The procedure that connect the vertexes can account for the system dynamic and make sure that the path is collision-free.
+While the original algorithm has been shown to converge, almost surely, to a sub-optimal solution, the variant RRT* \cite{karaman2011sampling} is probabilistically optimal given enough computation time.
+
+A totally different approach is the one of (direct) variational methods, that frame the problem of planning in the general framework of non-linear continuous optimization.
+So the planning problem is expressed as:
+\begin{equation*}
+\begin{array}{lll}
+\argmin\limits_{\pi \in \mathcal{X}\times \mathcal{T}} & J(\pi) &\\
+\text{subj. to:} & \pi(t) \in \mathcal{X}_{free}&, \forall t \in [0,T]\\
+& \pi(0) = \textsc{z}_{init}&\\
+& \pi(T) \in \mathcal{X}_{goal}&\\
+& f(\pi,\pi^\prime,\pi\dprime,\dots) = 0&, \forall t \in [0,T]\\
+& g(\pi,\pi^\prime,\pi\dprime,\dots) \le 0&, \forall t \in [0,T]
+\end{array}
+\end{equation*}
+For a properly designed $J$.
+% The boundary conditions on $\pi(0)$ and $\pi(T)$ can be included in the constraints or optimized as part of $J$.
+To leverage the existing non-linear optimization methods, the infinite-dimensional trajectory space is projected on a finite-dimensional vector space.
+The planning is then performed optimizing $J$ over this vector space, mapping vectors to possible trajectories \cite{kelly2003reactive,  ziegler2014making}.% that is mapped to a trajectory.
+The system dynamic is handled as equality constraints of the optimization problem.
+
+These approaches are fundamentally different and further considerations will be provided  in the next section.%differ for a variety of reason and 
+
+\FloatBarrier
+\section{Proposed approach}
+
+All the approaches presented have been employed in the field of autonomous driving, but they have very different properties and they're not all suitable to be used in the context of this research.
+
+Lattice search, while being very successful with mobile robots, can pose substantial difficulties in the case of self-driving car.
+The main problem is the choice of the motion primitives used to generate the graph.
+With a very structured environment, like a urban road, finding primitives that both generate a lattice and adapt to the widely varying road shape can be difficult.
+Even discarding the requirement of the graph being a lattice, the size is exponential in the number of motion primitives (each node can be expanded with any of them) so choosing a large number of primitives can lead to a huge graph, and thus long computation time, while selecting too few can result in rough final trajectories.
+
+Also RRT have some shortcomings: the random sampling might results in wasted computation time to explore regions of little interest.
+Even for RRT* a large number of iterations may be required to find a trajectory free from unwanted oscillations.
+Moreover, the extensive computation required to build the whole tree offers limited benefits in a highly dynamic, unpredictable environment and alternate version designed to explicitly deal with replanning \cite{otte2015mathrm} have a run time of several tens of seconds.
+Overall, their random and iterative nature makes them mostly unfit for real-time applications.
+
+On the other hand, variational methods are widely know to quickly converge to local minima of the cost function.
+While this has been seen mostly like a problem, we must recognize that, with a properly designed cost function, the fact that the algorithm doesn't provide the true global optimum is of little practical interest, as long as the solution is safe and comfortable.
+Moreover, the variational methods have the tremendous advantage of allowing the optimization of an arbitrary cost function $J$.
+This flexibility helps overcome what I think is one of the biggest limitations of classic approaches: the definition of $\mathcal{X}_{goal}$.
+While some scenarios offer a natural concept of $\mathcal{X}_{goal}$, i.e. the final pose for a parking maneuver, there are cases where these intermediate goals are not readily available.
+As an example, the navigation of a lane has the final goal of reaching the end of it (maybe the next junction) but that might be beyond the planning horizon when the car is just at the beginning of the road.
+Choosing intermediate goal regions along the way is less straightforward than it seems:
+\begin{itemize}
+\item The goal region must be actually accessible, otherwise the algorithm might run forever.
+Even in case of safeguard to prevent infinite loops, there must be a criterion to select {\em the} best trajectory among those that fail to reach the goal.
+
+\item Having a goal region that is too wide, to prevent unaccessible regions, might instead result in a premature algorithm termination for reaching a goal that is too close.
+Preventing this behavior means having, again, a criterion to establish which final point / solution trajectory is better among those that reach the goal zone.
+\end{itemize}
+These difficulties arise because the problem actually lacks the concept of intermediate goal.
+Beyond staying within the lane boundaries, we don't want to constraint the car to be in a certain region at a certain time, we just want it to progress safely along the road toward the true final goal.
+This concept of {\em progress} fits nicely in the optimization framework.
+
+Because of their efficiency and flexibility, I decided to adopt a variational approach to the solution of the trajectory planning problem.
+The outline of the developed method is given next, with details in the following sections.
+
+The planning problem is known to incur in what's known as ``the curse of dimensionality'' \cite{keogh2011curse}, that basically imply that the problem {\em difficulty} is exponential in the dimensionality of the solution space.
+Since the trajectory belong to the Cartesian product of the configuration space and time span, $\mathcal{X}\times \mathcal{T}$, it implies that solving for a trajectory is strictly harder than finding a path and, subsequently, the speed to traverse it.
+This amounts to finding two functions $\pi : [0,1] \to \mathcal{X}$ and $\sigma : [0,T] \to [0,1]$ that combined together are equivalent to a trajectory.
+With little reformulation, the kinematic car model admits a clean separation between the path, determined by the curvature function, and its travel speed, which is the longitudinal car velocity.
+To improve the computational efficiency, the trajectory planning problem is hence split in the path planning and speed tuning problems.
+This technique, called ``speed tuning method'', is a known trick to reduce the computational complexity of planning problems \cite{lavalle2006planning}.
+
+The proposed approach exploits the speed tuning method and split the problem in path and speed planning.
+Path planning is solved with a variational approach, while the speed is computed with reactive policies.
+
+To properly define the scope of the developed trajectory planner, I restrict my focus to the problem of navigating a reference path with given boundaries, obstacles and speed limits.
+%This restriction is not excessive
+This focus is not excessively restrictive since such trajectory planner can be used to perform lane keeping, lane change and junction negotiation and thus covers most of the driving scenarios given the proper behavioral planner and reference path.
+
+The navigation reference is assumed to be provided as a sorted series of waypoints that have the following information:
+\begin{itemize}
+	\item 2D Cartesian coordinate of the center.
+	\item Orientation.
+	\item Width.
+	\item Curvature.
+	\item Speed limit.
+\end{itemize}
+Of these information, the coordinate of the center, orientation and width are used to perform path planning, while the curvature and the speed limit are relevant to choose the proper speed for the path.
+Image \ref{} shows an example of possible navigation reference.
+When, during lane change, two or more lanes are available they will be represented as separate navigation references with adjacency informations.
+
+For what concern the obstacles, the separate solution for path and speed forces a distinction on their type. %the type of obstacle.
+There are obstacles that must be avoided with evasion maneuvers and thus influence the shape of the path.
+These are mostly static obstacles that are found within the road boundaries (parked cars and general small obstacles) and will be called {\em raw obstacles}.
+There are, however, obstacles that must be avoided without changing the shape of the driven path, but adjusting the car speed accordingly.
+These are typically the other road participants, vehicles and crossing pedestrians, and will be called {\em road obstacles}.
+
+\FloatBarrier
+\section{Path planning}
+
+For the sake of efficiency, the trajectory planning problem is solved as path planning followed by speed planning.
+To perform this separation, the derivative of the state variables $(x,y,\theta)^\top \in \mathbb{R}^2 \times \mathbb{S}^1$ are taken with respect to the traveled space:
+\begin{equation}
+x^\prime = \frac{dx}{ds} = \frac{dx}{dt} \frac{dt}{ds} = \dot{x} \frac{1}{v}
+\end{equation}
+Thus the system \eqref{eq:car-kin} becomes:
+\begin{equation}
+\left\{\begin{array}{ll}
+x^\prime &= \cos(\theta)\\
+y^\prime &= \sin(\theta)\\
+\theta^\prime &= \frac{\tan(\delta)}{L}
+\end{array}\right.
+\end{equation}
+where the equation relative to the dynamic of $v$ has been discarded.
+Introducing the vehicle curvature $\kappa = \tan(\delta)/L$, the final dynamic is:
+\begin{equation}
+\label{eq:car-path-system}
+\left\{\begin{array}{ll}
+x^\prime &= \cos(\theta)\\
+y^\prime &= \sin(\theta)\\
+\theta^\prime &= \kappa
+\end{array}\right.
+\end{equation}
+with the constraint:
+\begin{equation}
+\label{eq:k-lim}
+\kappa_\text{min} \le \kappa \le \kappa_\text{max}
+\end{equation}
+Since the integration variable is the traveled space $s$, also the control $\kappa$ is a function of $s$.
+
+The manifold $\mathbb{R}^2 \times \mathbb{S}^1$, obtained from the Cartesian product of $\mathbb{R}^2$ with the unit-circle $\mathbb{S}^1$, is called {\em Special Euclidean} group of order 2 and will be indicated with SE(2) \cite{guillemin2010differential}.
+
+The inputs to the path planning process are:
+\begin{itemize}
+	\item The initial state for the car $\textsc{z}_{init}$.
+	\item The navigation reference $R$, as a series of waypoints with position, width and orientation.
+	\item The raw obstacles $O_r$.
+\end{itemize}
+
+Equations \eqref{eq:car-path-system} constrain the evolution of the path in the configuration space SE(2) and hence, given the initial state $\textsc{z}_{init}$, the path is completely determined by the curvature function $\kappa(s)$ and the total traveled space $s_f$.
+For this reason, the projection of the path on a finite-state space ca be easily done finding a parametrization of the curvature function $\kappa$.
+Exploiting the curvature parametrization, the proposed variational approach finds the optimal path $P$ minimizing a cost function $J(P,\kappa; R, O_r)$ over the curvature parameters space, as shown in algorithm \ref{alg:pp}.
+
+\begin{algorithm}
+\caption{Path planning procedure}
+\label{alg:pp}
+\begin{algorithmic}[1]
+\Input
+\Statex $\textsc{z}_{init}$ \Comment initial state 
+\Statex $R$ \Comment navigation reference
+\Statex $O_r$ \Comment raw obstacles
+\Output best path $P^*$
+\State $p \gets $ initial guess $p_0$
+\While{not termination condition}
+	\State $\kappa \gets $ curvature from parameters $p$
+	\State $P \gets $ path determined by $\kappa$ and $\textsc{z}_{init}$
+	\State $c \gets J(P,\kappa; R, O_r)$
+	\State $p \gets $ optimization step with $p$ and $c$
+\EndWhile
+\State \Return the path from the best parameters $p^*$
+\end{algorithmic}
+\end{algorithm}
+
+
+The next sections detail the ingredients of the path planning procedure.
+
+\FloatBarrier
+\subsection{Curvature parametrization and path computation}
+
+Choosing a parametrization basically means constraining the curvature function to belong to a certain functions family.
+There are infinite possible families, thus some criteria are needed to drive the choice.
+From the analysis of the problem, the following requirements can be derived:
+\begin{enumerate}
+	\item The parametrization should be, relatively, low dimensional to allow a fast optimization.
+	
+	\item The total length of the path should be derived from the parameters to allow adaptive path lengths.
+	
+	\item The parametrization should have enough expressive power to allow both smooth driving and sharp avoidance maneuvers.
+	
+	\item It should be easy to enforce the limited-curvature constraint \eqref{eq:k-lim}.
+\end{enumerate}
+
+As an example, \cite{kelly2003reactive} utilizes a 5-dimensional parameters vector to represent a 3$^\text{rd}$ degree polynomial with the final length.
+While this representation meets some of the requirements, it also has some problems.
+Besides the poor numeric conditioning of polynomials coefficient and the limited expressive power (for example constant radius turns are not part of the family), this representation has the big disadvantage of not having a natural way to enforce the limited curvature constraint.
+The authors, in fact, were forced to impose the approximate proxy condition:
+\begin{equation}
+\int_0^{s_f} \kappa(s)^{2\eta} ds < \kappa_\text{max}^{2\eta}
+\end{equation}
+that for $\eta \in \mathbb{N}, \eta \gg 1$ is somehow related to the maximum curvature.
+
+To overcome these limitations, I propose to choose the curvature function to be piecewise linear, such that the parameters represent the control points, equally spaced in its total length.
+The parameters vector $(\kappa_0,\kappa_1,\dots,\kappa_{N-1},s_f)^\top \in \mathbb{R}^{N+1}$ represents a sequence of $N-1$ linear segments $\left\{(\kappa_0,\kappa_1),(\kappa_1,\kappa_2),\dots,(\kappa_{N-2},\kappa_{N-1})\right\}$ each of length $s_f/(N-1)$.
+An example for $N=6$ is provided in figure \ref{img:kprof}.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap3/kprof}
+    \caption{Example of curvature profile.\label{img:kprof}}
+\end{figure}
+
+In addition to being arbitrarily low-dimensional and having a variable length, this representation format has the following advantages:
+\begin{itemize}
+	\item The limited curvature constraint is trivial to apply since the values $\kappa_i$  are the local minima/maxima of the function.
+	
+	\item Not only it can represents a broad range of shapes, but the ``manoeuvrability'' of the path is inversely proportional to its length and thus fits nicely with both long smooth turns and short sharp evasion paths.
+\end{itemize}
+A drawback of this format is that the curvature function $\kappa(s)$ has only a piecewise definition:
+\begin{equation}
+\kappa(s) = \left\{\begin{array}{ll}
+\kappa_i + (\kappa_{i+1}-\kappa_i) \frac{(N-1)s - i\; s_f}{s_f}&, \text{if  }\; \exists i \mid i \le \frac{s(N-1)}{s_f} < i+1 \\
+\text{undefined} &,\text{otherwise}
+\end{array}\right.
+\end{equation}
+so a nice derivative expression is not readily available.
+
+The kinematic car model \eqref{eq:car-path-system} defines an ordinary differential equations (ODE) system.
+Fixing the initial state $\textsc{z}_{init}$ and the curvature function $\kappa(s)$ specifies an initial-value problem and a wide literature exists on the solution of such problem.
+Since the performance are of utmost importance, error-control solution methods are appealing since they can adjust the solution-step according to the approximation error.
+The solution algorithm of choice is the Dormand--Prince method of order 5 (DOPRI5) from the family of Runge--Kutta with error control \cite{dormand1980family}.
+This algorithm is applied to integrate the system \eqref{eq:car-path-system} from the initial condition $\textsc{z}_{init}$ to the limit value $s_f$ for the integration variable.
+The intermediate states $\left\{\textsc{z}(s) \in SE(2) \vert s \in [0, s_f]\right\}$ are the samples of the final path $P$.
+While extracting a fixed number of states in $[0, s_f]$ could be computationally advantageous, for long paths this would mean having samples of the path that are spatially very sparse.
+This sparsity could pose serious threat to safety since states might jump over obstacles and even road boundaries.
+To avoid such dangerous jumps, the states are extracted with a constant step $\Delta s$, so the path:
+\begin{equation}
+P = \left\{ \textsc{z}_i = \colvec3{x_i}{y_i}{\theta_i} = \textsc{z}(i \Delta s) \mid 0 \le i \Delta s \le s_f  \right\}
+\end{equation}
+has a variable number of elements that depends on the overall length $s_f$.
+Figure \ref{} shows some examples of curvature functions and resulting paths.
+
+This section detailed the parametrization of the curvature function and the procedure to map this curvature to a path, given an initial state.
+
+\FloatBarrier
+\subsection{Cost function and optimization}
+
+The great flexibility of the variational methods resides in the design of the cost function $J$ that maps a path $P$ to a scalar cost $c$.
+This function should be shaped to account for all the requirements on the final path:
+\begin{enumerate}
+	\item It must stays within the road boundaries.
+	\item It must avoid collisions with static obstacles.
+	\item It must be comfortable.
+	\item It must progress along the road.
+\end{enumerate}
+As it's often the case, the requirements can be conflicting and some sort of importance weights should be assigned to them.
+Of course safety concerns should be primary, so requirements 1 and 2 are of higher importance than 3 and 4.
+
+To further guide the choice of $J$, there's another important consideration about the computational performances.
+Given that the computation complexity is inevitably dependent on the number of elements in $P$, it should be avoided introducing a further dependence on the (unknown) number of obstacles.
+While the size of $P$ can be limited constraining the total length $s_f$, the number of obstacles comes from the environment and there's no control on their maximum number.
+For this reason, the common approach of assigning a cost inversely proportional to the car-obstacles distance, as measured from the minimum vertex-vertex distance, introduces a potentially large %, but worse yet {\em unknown},
+computation burden on each evaluation of $J$.
+A convenient solution that permits the seamless integration of boundaries and obstacles and that doesn't introduce explicit computation dependence on the number of obstacles is the use of a {\em potential function}.
+Assigning high cost to boundaries and obstacles forces the path to stay within the road and avoid collisions.
+
+Since the optimization is likely to converge to a local minimum, $J$ must be designed to admit minima that correspond to acceptable paths.
+An information that helps the convergence to good paths is the orientation error between the car and the track.
+The dynamic of $\theta$ in the ODE is basically an integration of $\kappa(s)$, so assigning an error on the orientation provides a strong guidance toward curvature profiles that keep the car orientated like the road, which is often the right choice.
+
+To address the comfort issue, the path should avoid unnecessary oscillations and abrupt sharp turns.
+This factor can be evaluated directly from the $\kappa(s)$ function.
+
+Finally, $J$ should encourage the path to progress along the road, when possible.
+This progress can be measured tracking the road span covered by the path: the higher the difference between the first and last points on the road, the higher the bonus for advancing along the reference.
+
+This concludes the description of the necessary components of the cost function $J$.
+The details for each contribution will be presented in the following sections.
+
+\subsubsection{Potential function}
+
+The potential function $\Phi : \mathbb{R}^2 \to \mathbb{R}$ assigns a scalar value to every point in the space that represents the {\em cost} of traversing that area.
+This function can embed any information that translates to zones that should be preferred/avoided, so road boundaries and obstacles are easily embedded in the potential function.
+
+Since the potential doesn't depends on the path being evaluated, but only on the navigation reference $R$ and the raw obstacles $O_r$, the values of $\Phi$ can be computed in advance to provide a fast access during the optimization process.
+To precompute the function's values, the space must be discretized in some way and the potential evaluated on the selected locations.
+%While a straightforward discretization would be a square grid in the Cartesian coordinates, this would result in  computation and memory being wasted for zones of no real interest since the width of this grid should be large enough to include turns in the navigation reference.
+While using a square Cartesian grid would be straightforward, this would result in  computation and memory being wasted for zones of no real interest since the width of this grid should be large enough to include turns in the navigation reference.
+Choosing a discretization that is memory-efficient requires to restrict the attention on the most relevant space portion: the navigation reference.
+To achieve an efficient sampling of $\Phi$, I defined the potential on the coordinate system generated by the curvilinear abscissa along the reference $R$ and the orthogonal distance from the identified point.% center of the navigation reference $R$. %not in the Cartesian coordinates, but in term of longitudinal distance and lateral offset from the center of the navigation reference.
+These coordinates will be called {\em road coordinates} and indicated with $s$ (curvilinear abscissa) and $d$ (lateral orthogonal distance).
+Figure \ref{} shows the relationship between the road and Cartesian coordinates.
+Sampling $\Phi$ over a road coordinates grid provides and efficient coverage of all the relevant space for the navigation task.
+
+To utilize such potential function, conversion between Cartesian and road coordinates is needed.
+The conversion equations depend on the navigation reference $R=\{\textsc{w}_1, \textsc{w}_2, \dots, \textsc{w}_n \}$ as the road coordinates unfold with the series of waypoint.
+To provide a fast and efficient conversion, a linear approximation of $R$ will be considered, effectively discarding the orientation and curvature information.
+Each waypoint $\textsc{w}_j$ is assumed to have Cartesian coordinates $(x_j,y_j)^\top$ and curvilinear abscissa $s_j$.
+Since the conversion from Cartesian to road is not generally unique, the following assumptions will hold:
+\begin{enumerate}
+	\item A Cartesian point is converted to the road coordinates that results in the lowest orthogonal displacement. \label{en:a1}
+	\item In case of multiple lowest orthogonal displacements, the point is projected on the lowest curvilinear abscissa. \label{en:a2}
+\end{enumerate}
+This amount to force the conversion procedure to return, among the possible results, the least in lexicographic order over $d$ and $s$. 
+The pathological situations resolved by the introduced assumptions are shown in figure \ref{}.
+Given a Cartesian point $^cp=(x_p,y_p)^\top$, the closest segment $(\textsc{w}_i, \textsc{w}_{i+1})$ is identified computing the point-segment distance and using assumptions 1-2.
+Introducing:
+\begin{equation}
+\sigma_i = \textsc{w}_{i+1} - \textsc{w}_i = \colvec2{x_{i+1} - x_i}{y_{i+1} - y_i} = \colvec2{\Delta x_i}{\Delta y_i}
+\end{equation}
+\begin{equation}
+\sigma_i^\perp = \colvec2{\Delta y_i}{-\Delta x_i}
+\end{equation}
+The road coordinates of $^rp=(s_p,d_p)^\top$ are obtained through orthogonal projections on $\sigma_i$ and $\sigma_i^\perp$:
+\begin{equation}
+s_p = s_i + \langle ^cp - \textsc{w}_i, \frac{\sigma_i}{\|\sigma_i\|} \rangle
+\end{equation}
+\begin{equation}
+d_p = \langle ^cp - \textsc{w}_i, \frac{\sigma_i^\perp}{\|\sigma_i\|} \rangle
+\end{equation}
+where $\langle \cdot, \cdot \rangle$ denotes the scalar product and $s_i$ is the curvilinear abscissa associated with $\textsc{w}_i$.
 
 
 
@@ -64,26 +400,24 @@ In the context of autonomous driving, there are three main approach families to 
 
 
 
+\subsubsection{Orientation error}
+
+\subsubsection{Comfort}
+
+\subsubsection{Progress along the road}
+%add also the anti jump strategy
+
+\subsubsection{Optimization}
+
+\subsubsection{Results}
 
 
+\FloatBarrier
+\subsection{Improving the planning horizon: path chunks}
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+\FloatBarrier
+\subsection{Improving the convergence: WarmNET}
 
 
 
