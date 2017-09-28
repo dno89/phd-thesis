@@ -66,6 +66,7 @@ Assuming zero side-slip of the wheel, the kinematic equations are:
 \end{matrix}\right.
 \end{equation}
 where $\delta$ is the steering angle, $L$ is the car wheel-base and $a$ the car's longitudinal acceleration.
+The coordinates $(x,y)$ are the one of the rear axle's center, which is the reference point on the car used to derive the equations.
 The behavior of the system is determined by the control functions $\delta(t)$ and $a(t)$ that are subject to the constraints:
 \begin{equation}
 \label{eq:car-u-con}
@@ -386,24 +387,76 @@ Introducing:
 \sigma_i^\perp = \colvec2{\Delta y_i}{-\Delta x_i}
 \end{equation}
 The road coordinates of $^rp=(s_p,d_p)^\top$ are obtained through orthogonal projections on $\sigma_i$ and $\sigma_i^\perp$:
-\begin{equation}
+\begin{equation}\label{eq:sproj}
 s_p = s_i + \langle ^cp - \textsc{w}_i, \frac{\sigma_i}{\|\sigma_i\|} \rangle
 \end{equation}
-\begin{equation}
+\begin{equation}\label{eq:dproj}
 d_p = \langle ^cp - \textsc{w}_i, \frac{\sigma_i^\perp}{\|\sigma_i\|} \rangle
 \end{equation}
-where $\langle \cdot, \cdot \rangle$ denotes the scalar product and $s_i$ is the curvilinear abscissa associated with $\textsc{w}_i$.
+where $\langle \cdot, \cdot \rangle$ denotes the scalar product and $s_i$ is the curvilinear abscissa associated to $\textsc{w}_i$.
+The graphical representation of this process is depicted in figure \ref{}.
 
+One remark is needed about the evaluation of the potential function.
+Since the car is not a punctual entity its encumbrance must be accounted for.
+Instead of evaluating $\Phi$ at the corners of a box approximating the car shape, to reduce the number of required  evaluations, the width of the car $w_c$ is considered padding boundaries and obstacle with half its value.
+With a slightly larger car width, this approximation is {\em safe} for small angles between the car and the road, which is a reasonable assumption.
+The length of the car $l_c$ , conversely, is accounted using two evaluation points: one centered in the vehicle's coordinates and another corresponding to the tip of the vehicle, figure \ref{}.
+Of these two values, the maximum is assumed to be the potential value for the given car state.
+%TODO: does this helps the convergence????
 
+With the conversion equations established, the process of embedding information on the potential function is described next.
+Focusing on the {\em sampling} of the function $\Phi$, the potential is treated as being an image whose pixel $\Phi_{i,j} = \Phi(i \Delta s,j \Delta d)$ represents the samples' value.
+The sampling steps $\Delta s$ and $\Delta d$ establish how the samples are distributed in the $(s,d)$ space.
+In the following, metric measures are implicitly converted to pixel using $\Delta s$ and $\Delta d$.
+With this perspective, the embedding of information in $\Phi$ is called {\em potential painting}.
 
+Using road coordinates, boundaries have a very natural representation: for every value of $s$, they correspond to $d = \pm w/2$, where $w$ is the reference width.
+Given the value assigned to boundaries $p_B$, the potential image will have two stripes of value $p_B$ at $d = \pm w/2$ extending for $w_c/2$ toward the center.
+To ease the optimization process, instead of having a neat boundary mark, this is linearly smoothed toward the center.
+Figure \ref{} shows the final effect of painting the boundaries on the potential map.
 
+Embedding obstacles requires little more work.
+Assuming that each obstacle is expressed as the collection of contour vertices, their road coordinates are computed with equations \eqref{eq:sproj}-\eqref{eq:dproj}, obtaining $o_r = \{ p_1,\dots,p_n \vert p_i = \colvec2{s_i}{d_i} \}$.
+To handle sparse contours, the obstacles are approximated with their {\em road-aligned bounding box}, which is a rectangle in road coordinate defined by the two corners: 
+\begin{equation}
+\begin{array}{ll}
+p_\text{bottom left} &= \colvec2{s_{bl} = \min_i s_i}{d_{bl} = \min_i d_i}\\
+p_\text{top right} &= \colvec2{s_{tr} = \max_i s_i}{d_{tr} = \max_i d_i}\\
+\end{array}
+\end{equation}
+See \ref{} for an example.
+When embedding the obstacles in the potential, two expedients are used to help the optimization.
 
+First, when the obstacles are located near one side of the reference it's easy to locate the best evasion direction.
+To help the path converge toward the best avoidance maneuver, the potential is painted asymmetrically, assigning higher cost to the ``wrong'' evasion side.
+If the potential assigned to obstacles is $p_O$, the obstacle is painted with values that change linearly from $\alpha p_O$ ($\alpha > 1$) to $p_O$ going from one side to the other.
+Image \ref{} shows an example of asymmetric and symmetric obstacles.
 
+Secondly, to address the issue of limited planning horizon, the potential of the obstacle is back-smoothed up to a distance proportional to the speed of the car.
+Assuming that obstacles were painted as boxes with sharp boundaries, when planning a path the cost function would assign high cost only to paths long enough to reach the obstacles' zone.
+This would mean that, even with the obstacles already in the potential map, the car would not react until it's close enough that the planned paths interact directly with the obstacles, possibly resulting in abrupt avoidance maneuvers.
+Avoiding ``last-moment'' evasions, requires the path to be aware of the presence of obstacle ahead; this is obtained smoothing the obstacles' potential in the decreasing $s$ direction up to a distance obtained multiplying the current car speed with a configured reaction time $t_r$.
+Figure \ref{} shows the effect of increasing speed on the potential smoothing.
+To further discourage paths in collision course even with far obstacles, a small potential $\epsilon_O$ is assigned to $d = [d_{bl}, d_{tr}]$ for $s \le s_{bl}$.
 
+The exposed procedures permit the definition of the full potential map $\Phi_{i,j}$.
+The samples are then linearly interpolated to provide access to any $(s,d)$ coordinates.
+Given the path to evaluate $P=\{ \textsc{z}_1,\dots,\textsc{z}_n | \textsc{z}_i=(x_i,y_i,\theta_i) \}$ final contribution of the potential on $J$ is:
+\begin{equation}
+\frac{1}{n}\sum_{i=1}^n \max\left\{ \Phi(x_i,y_i), \Phi(x_i + l_c \cos\theta_i, y_i + l_c \sin\theta_i) \right\}
+\end{equation}
+where the function $\Phi(\cdot,\cdot)$ subsume the conversion between Cartesian and road coordinates.
+The accumulated potential is normalized on the number of states to provide a fair comparison between paths with different number of samples.
+
+\FloatBarrier
 \subsubsection{Orientation error}
 
+While the potential penalizes trespassing the reference boundaries, 
+
+\FloatBarrier
 \subsubsection{Comfort}
 
+\FloatBarrier
 \subsubsection{Progress along the road}
 %add also the anti jump strategy
 
