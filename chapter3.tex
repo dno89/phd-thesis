@@ -322,7 +322,7 @@ This section detailed the parametrization of the curvature function and the proc
 
 The great flexibility of the variational methods resides in the design of the cost function $J$ that maps a path $P$ to a scalar cost $c$.
 This function should be shaped to account for all the requirements on the final path:
-\begin{enumerate}
+\begin{enumerate}\label{en:req}
 	\item It must stays within the road boundaries.
 	\item It must avoid collisions with static obstacles.
 	\item It must be comfortable.
@@ -352,6 +352,7 @@ This progress can be measured tracking the road span covered by the path: the hi
 This concludes the description of the necessary components of the cost function $J$.
 The details for each contribution will be presented in the following sections.
 
+\FloatBarrier
 \subsubsection{Potential function}
 
 The potential function $\Phi : \mathbb{R}^2 \to \mathbb{R}$ assigns a scalar value to every point in the space that represents the {\em cost} of traversing that area.
@@ -429,7 +430,7 @@ When embedding the obstacles in the potential, two expedients are used to help t
 
 First, when the obstacles are located near one side of the reference it's easy to locate the best evasion direction.
 To help the path converge toward the best avoidance maneuver, the potential is painted asymmetrically, assigning higher cost to the ``wrong'' evasion side.
-If the potential assigned to obstacles is $p_O$, the obstacle is painted with values that change linearly from $\alpha p_O$ ($\alpha > 1$) to $p_O$ going from one side to the other.
+If the potential assigned to obstacles is $p_O$, the obstacle is painted with values that change linearly from $\eta p_O$ ($\eta > 1$) to $p_O$ going from one side to the other.
 Image \ref{} shows an example of asymmetric and symmetric obstacles.
 
 Secondly, to address the issue of limited planning horizon, the potential of the obstacle is back-smoothed up to a distance proportional to the speed of the car.
@@ -451,17 +452,93 @@ The accumulated potential is normalized on the number of states to provide a fai
 \FloatBarrier
 \subsubsection{Orientation error}
 
-While the potential penalizes trespassing the reference boundaries, 
+While the potential penalizes trespassing the reference boundaries, more informations can be incorporated to guide the convergence even when the paths are not crossing those boundaries. % before faulting the
+The problem with using only the potential is that the cost is assigned on a semi-binary basis: positions inside the lane are not penalized, regardless of the relative orientation\footnote{Assuming that also the tip of the car is inside the reference.}, while faulting the limit results is high cost.
+This behavior probably reflects in the cost function as a relatively flat region, which is known to make the optimization harder.
+To compensate for this, an error contribution on the relative orientation between the car and the navigation reference can be introduced.
+
+The dynamic of $\theta$, as prescribed by the equation \eqref{eq:car-path-system}, is a straight integration of the control function $\kappa(s)$, so assigning an error on $\theta$ can provide a strong signal to accelerate the convergence.
+
+It must be noted that this contribution might be contrasting with the minimization of the accumulated potential: avoidance maneuvers take the car's orientation away from the one of the road.
+Since the potential encodes informations directly related to {\em safety}, the orientation errors must be weighted with a proper coefficient $\alpha_o \ge 0$ in order to allow avoidance maneuvers when needed.
+
+Figure \ref{} shows a comparison of convergence results for various values of $\alpha_o$.
+
+The introduced orientation error effectively helps the convergence, but it also introduces a side effect: the car follows the exact same shape of the road.
+While this can sound pretty natural, when tested on the real car it results in a quite unnatural driving behavior.
+This feeling comes from the tendency of human drivers to ``cut the corners'' so, to result comfortable, the car should drive in a similar way.
+
+To achieve this {\em natural} driving style, the orientation error can be modified introducing a look-ahead distance $d_l$.
+For each car pose, the error contribution is computed comparing the orientation the car would have keeping the current curvature constant for $d_l$ meters, with the one of the reference $d_l$ meters ahead from the current position.
+Figure \ref{} illustrates the orientation error with look-ahead and images \ref{} shows the qualitative difference in the final path.
+
+Assuming $R(s)$ represents the reference point with curvilinear abscissa $s$, and $\bar{s}_i$ being the curvilinear abscissa corresponding to the $i^\text{th}$ path sample $\textsc{z}_i$, the error contribution with look-ahead is:
+\begin{equation}
+\frac{\alpha_o}{n}\sum_{i=1}^n |\Lambda\left(\theta_i + d_l \kappa(i\Delta s),R(\bar{s}_i+d_l) \right)|
+\end{equation}
+Where $\Lambda(a,b)$ computes the distance between $a$ and $b$ taking into account the $\mathbb{S}^1$ topology \cite{guillemin2010differential}.
+
 
 \FloatBarrier
 \subsubsection{Comfort}
 
+The requirement of the path being {\em comfortable} is the most troublesome to express, as there's not exact definition of what ``comfort'' is.
+There is, however, consensus in acknowledging that lateral acceleration and jerk are related to the perceived comfort \cite{kilincc2012determination}.
+Acceleration and jerk (the acceleration's derivative) depend, through the car speed, on the path curvature and curvature derivative, therefore it's natural to impose some regularization on the function $\kappa(s)$.
+This regularization shall not prevent the car from correctly following the road and avoid obstacles, hence it's weight should be adjusted accordingly.
+The comfort contribution is:
+\begin{equation}
+\frac{\alpha_c}{s_f} \int_{0}^{s_f} |\kappa(s)| + \alpha_{c,\kappa^\prime}|\kappa^\prime(s)| \; ds
+\end{equation}
+where again there's the normalization coefficient $1/s_f$ to properly compare path of different lengths.
+
 \FloatBarrier
 \subsubsection{Progress along the road}
-%add also the anti jump strategy
+%TODO:c add also the anti jump strategy
 
+The great flexibility of variational methods reside in the possibility of incorporating the goal in the cost function.
+This makes possible to express preferences for certain conditions, as opposed as fixing mandatory final poses or regions.
+When not fixed final position/region is naturally available, the intermediate goal it's just to progress along the road and this can be easily embedded in $J$.
+To encourage the advancement, $J$ assigns a reward (negative cost) at the difference between the curvilinear abscissa of the last and first path samples, as measured by their projection on the reference track.
+Note that, unlike rewarding the total path length, this goal doesn't encourage long paths that oscillate within the reference.
+
+Assuming $\bar{s}_i$ being the curvilinear of the $i^\text{th}$ path sample, out of $n$, the reward is:
+\begin{equation*}
+\alpha_r (\bar{s}_n - \bar{s}_1)
+\end{equation*}
+With $\alpha_r \le 0$ to properly balance advancement against the other requirements.
+
+This simple rewarding, however, hides potential problems.
+Pathological road shapes, like the one shown in figure \ref{}, might induce the path to ``jump'' over the reference boundaries to gain a substantial reward (the potential $p_B$ must be finite for optimization-stability reasons).
+This can be prevented with the indicator function:
+\begin{equation*}
+\mathbb{I}_{(\bar{s}_i,\bar{s}_{i+1})} = \left\{\begin{array}{ll}
+1 & \text{if } \bar{s}_{i+1} - \bar{s}_i > \text{Th}\\
+0 & \text{otherwise}
+\end{array}\right.
+\end{equation*}
+
+Including the ``anti-jump'' contribution, the final reward is:
+\begin{equation}
+\alpha_r (\bar{s}_n - \bar{s}_1) + M \sum_{i=1}^{n-1} \mathbb{I}_{(\bar{s}_i,\bar{s}_{i+1})}
+\end{equation}
+Where $M > 0$ is the penalty assigned to paths that jumps across the boundaries.
+Aiming to prevent only pathological cases, $M$ can be chosen to be as large as it's required to counter the reward gain from a jump.
+
+\FloatBarrier
 \subsubsection{Optimization}
 
+The previous sections described the ``ingredients'' required for a cost function $J$ that comply with the requirements \ref{en:req}.
+Aggregating all the contribution, the final form for $J$ is:
+\begin{align}
+J(P,\kappa; R, O_r) =
+\frac{1}{n}\sum_{i=1}^n \max\left\{ \Phi(x_i,y_i), \Phi(x_i + l_c \cos\theta_i, y_i + l_c \sin\theta_i) \right\}\\
++ \frac{\alpha_o}{n}\sum_{i=1}^n |\Lambda\left(\theta_i + d_l \kappa(i\Delta s),R(\bar{s}_i+d_l) \right)|\\
++ \frac{\alpha_c}{s_f} \int_{0}^{s_f} |\kappa(s)| + \alpha_{c,\kappa^\prime}|\kappa^\prime(s)| \; ds\\
++ \alpha_r (\bar{s}_n - \bar{s}_1) + M \sum_{i=1}^{n-1} \mathbb{I}_{(\bar{s}_i,\bar{s}_{i+1})}
+\end{align}
+
+\FloatBarrier
 \subsubsection{Results}
 
 
