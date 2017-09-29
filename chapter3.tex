@@ -252,7 +252,7 @@ Exploiting the curvature parametrization, the proposed variational approach find
 The next sections detail the ingredients of the path planning procedure.
 
 \FloatBarrier
-\subsection{Curvature parametrization and path computation}
+\subsection{Curvature parametrization and path computation}\label{ss:kparam}
 
 Choosing a parametrization basically means constraining the curvature function to belong to a certain functions family.
 There are infinite possible families, thus some criteria are needed to drive the choice.
@@ -528,15 +528,51 @@ Aiming to prevent only pathological cases, $M$ can be chosen to be as large as i
 \FloatBarrier
 \subsubsection{Optimization}
 
-The previous sections described the ``ingredients'' required for a cost function $J$ that comply with the requirements \ref{en:req}.
+The previous sections described the components required for a cost function $J$ that comply with the requirements \ref{en:req}.
 Aggregating all the contribution, the final form for $J$ is:
-\begin{align}
-J(P,\kappa; R, O_r) =
+\begin{multline}
+J(p; R, O_r) = \bar{J}(P,\kappa; R, O_r) =
 \frac{1}{n}\sum_{i=1}^n \max\left\{ \Phi(x_i,y_i), \Phi(x_i + l_c \cos\theta_i, y_i + l_c \sin\theta_i) \right\}\\
 + \frac{\alpha_o}{n}\sum_{i=1}^n |\Lambda\left(\theta_i + d_l \kappa(i\Delta s),R(\bar{s}_i+d_l) \right)|\\
 + \frac{\alpha_c}{s_f} \int_{0}^{s_f} |\kappa(s)| + \alpha_{c,\kappa^\prime}|\kappa^\prime(s)| \; ds\\
 + \alpha_r (\bar{s}_n - \bar{s}_1) + M \sum_{i=1}^{n-1} \mathbb{I}_{(\bar{s}_i,\bar{s}_{i+1})}
-\end{align}
+\end{multline}
+Where it's implicit that $P$ and $\kappa$ are functions of the parameter vector $p$, as described in \ref{ss:kparam}.
+
+To enforce the feasibility of the path, it's simply necessary to introduce bounds constraints in the optimization process.
+Assuming the parameters to be $p = (\kappa_0,\dots,\kappa_{N-1},s_f)^\top \in \mathbb{R}^{N+1}$, a lower and upper bounds are defined as:
+\begin{eqnarray}
+p_{lb} = (\kappa_\text{min},\dots,\kappa_\text{min},l_\text{min})^\top \in \mathbb{R}^{N+1}\\
+p_{ub} = (\kappa_\text{max},\dots,\kappa_\text{max},l_\text{max})^\top \in \mathbb{R}^{N+1}
+\end{eqnarray}
+And the feasibility constraints become:
+\begin{equation}
+p_{lb} \le p \le p_{ub}
+\end{equation}
+where the inequality is intended element-wise.
+Many nonlinear optimization algorithm can easily handle bound constraints \cite{gill1981practical}.
+
+Since $\kappa$ has only a piece-wise definition and the ODE \eqref{eq:car-path-system} doesn't admit closed form solution, there is no readily available gradient expression for $J(p)$.
+Therefore, to perform optimization, two choices are available: computing numeric gradient or use algorithms that don't require the gradient.
+
+To compute the numeric gradient of the function, many formulas are available with different degrees of accuracy.
+High order formulas provide greater accuracy, given that the function's higher derivatives are sufficiently smooth \cite{burden2001numerical}.
+Since there are no guarantees that $J$ satisfy such conditions, the preferred formula is the cheap {\em forward difference}, that requires only $N+2$ function evaluations.
+Indicating with $p_i, \; i=1,\dots,N+1$ the components of $p$ and with $\bar{p}$ the parameter being evaluate, the approximation formula is:
+\begin{equation*}
+\nabla J |_{p=\bar{p}} = \begin{pmatrix}
+\left.\frac{\partial J}{\partial p_1}\right|_{p=\bar{p}}\\
+\vdots\\
+\left.\frac{\partial J}{\partial p_{N+1}}\right|_{p=\bar{p}}\\
+\end{pmatrix}
+\end{equation*}
+\begin{equation}
+\left.\frac{\partial J}{\partial p_i}\right|_{p=\bar{p}} \approx \frac{J(\bar{p} + h_i \bm{e}_i) - J(\bar{p})}{h_i}
+\end{equation}
+where $\bm{e}_i$ is the $i^\text{th}$ vector of the natural basis of $\mathbb{R}^{N+1}$.
+
+The function $J$ is generally not convex, so the optimization cannot be performed with a 
+
 
 \FloatBarrier
 \subsubsection{Results}
