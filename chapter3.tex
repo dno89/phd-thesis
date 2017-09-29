@@ -571,7 +571,13 @@ Indicating with $p_i, \; i=1,\dots,N+1$ the components of $p$ and with $\bar{p}$
 \end{equation}
 where $\bm{e}_i$ is the $i^\text{th}$ vector of the natural basis of $\mathbb{R}^{N+1}$.
 
-The function $J$ is generally not convex, so the optimization cannot be performed with a 
+The function $J$ is generally not convex, so the optimization cannot be performed with a local method, but a global optimization algorithm is needed.
+The optimization results will be reported for two different algorithms: CRS and XXX.
+
+Controlled Random Searches (CRS), is a global derivative-free optimization algorithm \cite{kaelo2006some, price1977controlled}.
+It's sometimes compared to evolutionary algorithm, in that it starts with a random set of samples and evolve them with local transformation in a way similar to the Nelder-Mead algorithm \cite{olsson1975nelder}.
+
+
 
 
 \FloatBarrier
