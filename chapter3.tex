@@ -76,7 +76,7 @@ a_\text{min} \le a(t) \le a_\text{max} &, \forall t\\
 \end{array}
 \end{equation}
 that represent the intrinsics limits of the vehicle of having a minimum turning radius and limited acceleration/braking power.
-For a trajectory $\pi$ to be feasible, it must satisfy \eqref{eq:car-kin} and \eqref{eq:car-u-con} so they must be accounted in  $D(\cdot)$.
+For a trajectory $\pi$ to be feasible, it must satisfy \eqref{eq:car-kin} and \eqref{eq:car-u-con} so they must be included in  $D(\cdot)$.
 
 %In the simple setting, $\mathcal{X}$ is the pose of the car (2D position and orientation) and $D$ imposes the kinematic and limited curvature constraints, but higher order and more complex models might be used.
 The problem statement is usually reformulated to frame it in the context of the solution method applied, but the basics requirements stay the same: the trajectory must be feasible, free of collisions and reach some kind of goal.
@@ -162,7 +162,7 @@ Path planning is solved with a variational approach, while the speed is computed
 
 To properly define the scope of the developed trajectory planner, I restrict my focus to the problem of navigating a reference path with given boundaries, obstacles and speed limits.
 %This restriction is not excessive
-This focus is not excessively restrictive since such trajectory planner can be used to perform lane keeping, lane change and junction negotiation and thus covers most of the driving scenarios given the proper behavioral planner and reference path.
+This focus is not excessively restrictive since such trajectory planner can be used to perform lane keeping, lane change and junction negotiation and thus covers most of the driving scenarios, given the proper behavioral planner and reference path.
 
 The navigation reference is assumed to be provided as a sorted series of waypoints that have the following information:
 \begin{itemize}
@@ -181,6 +181,8 @@ There are obstacles that must be avoided with evasion maneuvers and thus influen
 These are mostly static obstacles that are found within the road boundaries (parked cars and general small obstacles) and will be called {\em raw obstacles}.
 There are, however, obstacles that must be avoided without changing the shape of the driven path, but adjusting the car speed accordingly.
 These are typically the other road participants, vehicles and crossing pedestrians, and will be called {\em road obstacles}.
+
+With the introduced distinctions, the following sections will explain in detail the planning strategies for both path and speed.
 
 \FloatBarrier
 \section{Path planning}
@@ -572,32 +574,133 @@ Indicating with $p_i, \; i=1,\dots,N+1$ the components of $p$ and with $\bar{p}$
 where $\bm{e}_i$ is the $i^\text{th}$ vector of the natural basis of $\mathbb{R}^{N+1}$.
 
 The function $J$ is generally not convex, so the optimization cannot be performed with a local method, but a global optimization algorithm is needed.
-The optimization results will be reported for two different algorithms: CRS and XXX.
+The optimization results will be reported for two different algorithms: CRS and StoGO.
 
 Controlled Random Searches (CRS), is a global derivative-free optimization algorithm \cite{kaelo2006some, price1977controlled}.
 It's sometimes compared to evolutionary algorithm, in that it starts with a random set of samples and evolve them with local transformation in a way similar to the Nelder-Mead algorithm \cite{olsson1975nelder}.
 
+Stochastic Global Optimization (StoGO) is another global algorithm that makes use of gradient information \cite{madsen1998global, gudmundsson1998parallel}.
+It works by iteratively dividing the bound-constrained search space into smaller hyper-rectangles via branch-and-bound.
+Each subspace is searched with a variant of the BFGS local search \cite{fletcher1970new}.
 
-
+The next section will report optimization results for both algorithms.
 
 \FloatBarrier
 \subsubsection{Results}
-
-
-\FloatBarrier
-\subsection{Improving the planning horizon: path chunks}
-
+%TODO
 
 \FloatBarrier
-\subsection{Improving the convergence: WarmNET}
+\subsection{Improving stability and planning horizon: path chunks}
 
+The introduced procedure can successfully plan local path that progress along the navigation reference in a collision-free and comfortable way.
+There are, however, some issues that must be addressed.
 
+First, since the optimization is bounded by the computation time available and the function evaluation cost depends on the length of the path, there must be a reasonable bound on the maximum length of the planned path.
+This length is also referred to as the {\em planning horizon}, meaning that it's the (distance) limit beyond which the planner is {\em unaware} of the environment.
+While the obstacle embedding has been specifically designed to tackle this problem, in some cases having a long planned path is beneficial.
+This is the case of high-speed driving, where a longer preview is needed to properly stabilize the vehicle on the path.
 
+Secondly, a proper strategy for {\em replanning} must be defined.
+%Using informations from the on-board sensors, the planning environment is highly 
+The planning environment is highly dynamic, both because of its very nature and the use of on-board sensors, thus the car must properly react to changes and this requires an adaptation of the plan: a replan.
+The basic strategy for replanning is to compute a new path from scratch every planning iteration.
+While it would provide the frame-by-frame optimal path, when tested on the car this results in a very poor strategy.
+Each replanning is likely to produce, possibly minimal, modifications to the path.
+Even when the environment is static, due to the different car positions, the ``old'' path will not generally be in the span of possible new paths since the chosen parametrization somehow restricts the set of feasible shapes.
+Due to the low-level control action, each path modification results in a slight adjustment of the steering that is , in turn, perceived as unnecessary and detrimental for the comfort feeling.
 
+To provide solution to the highlighted issues, the final path is obtained piecewise with the subsequent planning of two shorter path chunks.
+Once the first path $P_1$ has been planned, the following invocations of the planning procedure will perform different actions.
+First, $P_1$ is checked to see if it's still consistent with the potentially new environment, as indicated by a large change in the cost assigned to the path.
+If $P_1$ it's still acceptable, a new path $P_2$ will be computed starting from the last point of $P_1$.
+Subsequently, if $P_1$ is valid and a path $P_2$ already exists, the global optimization process is resumed to further improve $P_2$.
+When the car reaches $P_2$, the first chunk is discarded and the second will assume the role of $P_1$.
+If instead, at any moment, $P_1$ is found to be invalid all the paths are discarded and a new one is planned from scratch.
+This procedure is detailed in algorithm \ref{alg:chunkplanning}.
+\begin{algorithm}
+\caption{Chunk planning algorithm}
+\label{alg:chunkplanning}
+\begin{algorithmic}[1]
+\Require
+\Statex \Call{Plan}{} \Comment local path planning procedure
+\Function{ChunkPlanning}{}
+	\If{$\exists P_1 \wedge $ its cost has changed}
+		\State $P_1, P_2 \gets \emptyset$
+	\EndIf
+	
+	\If{$\exists P_1 \wedge \exists P_2$}
+		\State improve $P_2$
+	\ElsIf{$\exists P_1 $}
+		\State $P_2 \gets $\Call{Plan}{from the end of $P_1$}
+	\Else
+		\State $P_1 \gets $\Call{Plan}{from the current position}
+	\EndIf
+	
+	\State \Return $P_1 \bigcup P_2$
+\EndFunction
 
+\end{algorithmic}
+\end{algorithm}
 
+The benefits of such planning strategy are manifold.
 
+First the planned path is maintained fixed as long as it's still consistent with the environment.
+The consistency is checked in terms of assigned cost.
+Filtering the small variations of cost, only large change induced by modifications of obstacles or road borders trigger a full replanning.
+This replanning strategy tried to keep the path fixed, resulting in a smooth driving and reacting only when changes in the environment pose potential threat to safety. % for the low-level control 
 
+Moreover, the concatenation of multiple paths results in a longer planning horizon, providing adequate preview also for high speed driving.
+It must be noted that planning a long path as two short pieces, it's not equivalent to perform it in a single pass.
+In particular, the solution might be sub-optimal because the second path is obtained from the fixed final point of the first one, which was optimal only respect the previous portion of potential.
+While lacking theoretical optimal-guarantees this technique it's still very useful, especially when combined with the used replanning strategy.
+When keeping the path fixed, having a further separate path head avoids the car coming dangerously close to the end of the planned reference before computing a new one.
+
+Lastly, another important advantage of this strategy is that, with the except of the very first one, each path is effectively computed with a time bound larger than the one assigned to a single execution.
+In a real-time context, this ameliorate the potential problems deriving from the limited availability of computational time.
+
+%\FloatBarrier
+%\subsection{Improving convergence: WarmNET}
+
+\FloatBarrier
+\section{Speed planning}
+
+Speed planning is the procedure that complements the path planning in computing a trajectory with the speed tuning approach.
+Once a path in the configuration space $\pi : [0,1] \to SE(2)$ is fixed, speed planning seeks a {\em timing function} $\sigma : [0,T] \to [0,1]$, that specifies the speed the path should be traversed with.
+With reference to the car kinematics \eqref{eq:car-kin}, the speed planning takes in consideration the dynamics neglected in \eqref{eq:car-path-system}:
+\begin{equation}\label{eq:vdyn}
+\dot{v} = a(t)
+\end{equation}
+\begin{equation}\label{eq:lima}
+a_\text{min} \le a(t) \le a_\text{max}
+\end{equation}
+where $v$ is the longitudinal speed of the car and $a(t)$ the applied acceleration at time $t$.
+Beyond the limited acceleration, there is another constraint that is not modeled in the kinematic model \eqref{eq:car-kin}, but that can't be neglected due to safety considerations: limited lateral acceleration.
+This constraint is related to vehicle handling: the tires can exert only a limited amount of lateral force due to their cornering stiffness \cite{gillespie1997vehicle, pacejka2005tire}.
+In terms of circular motion, this translates in a maximum value of lateral acceleration that can be achieved by the car.
+This acceleration, in turns, depends on the speed and the curvature applied to the vehicle:
+\begin{equation}
+a_y = v^2|\kappa| \le a_{y, \text{max}}
+\end{equation}
+Considering the curvature to be fixed in the path planning phase, the speed of the vehicle must satisfy:
+\begin{equation}\label{eq:aylim}
+v \le \sqrt{\frac{a_{y, \text{max}}}{|\kappa|}}
+\end{equation}
+assuming both $a_{y, \text{max}} \ge 0$ and $v \ge 0$.
+
+Just like the curvature determines the path, the acceleration function $a(t)$ determines the evolution of the speed, thus the speed planning reduces to finding a proper acceleration reference value.
+This acceleration should be chosen such that:
+\begin{enumerate}
+	\item The car abide the speed limit laws.
+	\item The car doesn't collide with other cars and abide the safety distance.
+	\item It respect the limited acceleration constraint \eqref{eq:lima}.
+	\item The speed of the car, determined by \eqref{eq:vdyn}, satisfy \eqref{eq:aylim}.
+\end{enumerate}
+
+This problem is known to be easier to solve than path planning, thus the proposed solution approach is based on set of {\em reactive} speed policies.
+Details are given in the next sections.
+
+\FloatBarrier
+\subsection{Speed limits}
 
 
 
