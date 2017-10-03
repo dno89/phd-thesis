@@ -666,34 +666,58 @@ In a real-time context, this ameliorate the potential problems deriving from the
 
 Speed planning is the procedure that complements the path planning in computing a trajectory with the speed tuning approach.
 Once a path in the configuration space $\pi : [0,1] \to SE(2)$ is fixed, speed planning seeks a {\em timing function} $\sigma : [0,T] \to [0,1]$, that specifies the speed the path should be traversed with.
-With reference to the car kinematics \eqref{eq:car-kin}, the speed planning takes in consideration the dynamics neglected in \eqref{eq:car-path-system}:
+With reference to the car kinematics \eqref{eq:car-kin}, this is equivalent to finding an acceleration function $a(t)$.
+
+The speed planning takes in consideration the dynamics neglected in \eqref{eq:car-path-system}:
 \begin{equation}\label{eq:vdyn}
-\dot{v} = a(t)
+\begin{array}{ll}
+\dot{v} = a(t) & , \forall t \in [0; T]
+\end{array}
 \end{equation}
 \begin{equation}\label{eq:lima}
-a_\text{min} \le a(t) \le a_\text{max}
+\begin{array}{ll}
+a_\text{min} \le a(t) \le a_\text{max} & , \forall t \in [0; T]
+\end{array}
 \end{equation}
-where $v$ is the longitudinal speed of the car and $a(t)$ the applied acceleration at time $t$.
-Beyond the limited acceleration, there is another constraint that is not modeled in the kinematic model \eqref{eq:car-kin}, but that can't be neglected due to safety considerations: limited lateral acceleration.
+where $v$ is the longitudinal speed of the car and $a(t)$ the applied acceleration at time $t$ and $T$ it's a chosen time planning horizon.
+Since the shape of the path is already fixed, the $x,y$ and $\theta$ coordinates are not relevant anymore and the car is assumed to be an entity moving along and established curve, with relevant states being now the speed $v$ and the curvilinear abscissa $s$.
+Therefore, the new configuration space is $(v, s)^\top \in \mathbb{R}^2$ and the differential constraints are:
+\begin{equation}\label{}
+\left\{\begin{array}{l}
+\dot{v} = a(t)\\
+\dot{s} = v\\
+\end{array}\right.
+\end{equation}
+The classic motion equations provide the explicit solution to the state evolution:
+\begin{equation}
+v(t) = v_0 + \int_0^t a(\tau) d\tau
+\end{equation}
+\begin{equation}
+s(t) = s_0 + \int_0^t v(\tau) d\tau
+\end{equation}
+where $v_0$ and $s_0$ are the initial values for the state variables.
+
+Beyond the limited longitudinal acceleration expressed in \eqref{eq:lima}, there is another constraint due to an effect not modeled in the kinematic model, but that can't be neglected due to safety considerations: limited lateral acceleration.
 This constraint is related to vehicle handling: the tires can exert only a limited amount of lateral force due to their cornering stiffness \cite{gillespie1997vehicle, pacejka2005tire}.
 In terms of circular motion, this translates in a maximum value of lateral acceleration that can be achieved by the car.
 This acceleration, in turns, depends on the speed and the curvature applied to the vehicle:
 \begin{equation}
 a_y = v^2|\kappa| \le a_{y, \text{max}}
 \end{equation}
-Considering the curvature to be fixed in the path planning phase, the speed of the vehicle must satisfy:
+Considering the curvature to be fixed, the speed of the vehicle must satisfy:
 \begin{equation}\label{eq:aylim}
 v \le \sqrt{\frac{a_{y, \text{max}}}{|\kappa|}}
 \end{equation}
 assuming both $a_{y, \text{max}} \ge 0$ and $v \ge 0$.
 
-Just like the curvature determines the path, the acceleration function $a(t)$ determines the evolution of the speed, thus the speed planning reduces to finding a proper acceleration reference value.
+Just like the curvature determines the path, the acceleration function $a(t)$ determines the evolution of the speed and curvilinear abscissa, thus the speed planning reduces to finding a proper acceleration reference value.
 This acceleration should be chosen such that:
 \begin{enumerate}
 	\item The car abide the speed limit laws.
 	\item The car doesn't collide with other cars and abide the safety distance.
 	\item It respect the limited acceleration constraint \eqref{eq:lima}.
-	\item The speed of the car, determined by \eqref{eq:vdyn}, satisfy \eqref{eq:aylim}.
+	\item The speed of the car satisfy \eqref{eq:aylim}.
+	\item The resulting driving is comfortable.
 \end{enumerate}
 
 This problem is known to be easier to solve than path planning, thus the proposed solution approach is based on set of {\em reactive} speed policies.
@@ -702,8 +726,140 @@ Details are given in the next sections.
 \FloatBarrier
 \subsection{Speed limits}
 
+The requirements of abide the law speed limits and not exceed the maximum lateral acceleration both result in a {\em upper bound} for the speed of the car.
+This speed limit is associated with a particular position on the road or on the planned path, so the resulting constraint is:
+\begin{equation}
+0 \le v(t) \le v_\text{max}(s(t))
+\end{equation}
+for an appropriate function $v_\text{max}(s)$.
 
+The function $v_\text{max}(s)$ aggregates three different contributions:
+\begin{itemize}
+	\item The speed limit associated with road segment the car is navigating $v_{law}$.
+	\item The limit from the planned path curvature $\kappa_p$.
+	\item The limit from the road curvature $\kappa_r$.
+\end{itemize}
+While the road curvature will not be, in general, the exact curvature the car will follow, it still gives a very good idea of the speed a turn should be approached with.
+Assuming that the curvilinear abscissa is consistent for both the road and the path, the function $v_\text{max}(s)$ can be chosen to be:
+\begin{equation}\label{eq:vmax}
+v_\text{max}(s) = \min\left\{ v_{law},\; \sqrt{\frac{a_{y, \text{max}}}{|\kappa_r(s)|}},\; \sqrt{\frac{a_{y, \text{max}}}{|\kappa_p(s)|}} \right\}
+\end{equation}
+where the planned path contribution is included only when applicable.
+Enforcing the minimum upper bound will ensure that they are all satisfied.
+Image \ref{} shows an example of reference track with relatives speed limits.
 
+Note that \eqref{eq:vmax} express a mandatory speed limit that either results from law prescription or vehicle handling limitations, but that doesn't take into account the comfort of driving.
+A strategy to seamlessly integrate the comfort requirements is to define a secondary speed limit for the purpose.
+Since humans are not sensitive to absolute speed, the comfort speed limit can be derived from a lower lateral acceleration limit $a_{y, \text{comf}}$:
+\begin{equation}
+v_\text{comf}(s) = \min\left\{ \sqrt{\frac{a_{y, \text{comf}}}{|\kappa_r(s)|}},\; \sqrt{\frac{a_{y, \text{comf}}}{|\kappa_p(s)|}} \right\}
+\end{equation}
+This speed limit is not mandatory, so no violent braking/acceleration actions should be applied to strictly follow its value.
 
+The speed planning suffers from the limited horizon problem, just like the path planning did.
+For example, if the speed limit contains a sudden drop (maybe due to a tight turn), the car will react only when the state $s$ will reach that point within the time horizon $T$.
+This situation might result in a unnecessarily late and violent braking action, or even worse if $T$ is not long enough.
+To prevent this dangerous situations, the speed limits are preprocessed with a ``backward smoothing'' through a proper acceleration value $a_s$.
+Considering a sampled version of the generic speed limit $v_x(s)$:
+\begin{equation}
+\begin{array}{cc}
+v_{x,i} = v_x(i \Delta s) & , \; i=1,\dots,N
+\end{array}
+\end{equation}
+the smoothing replaces each sample with the minimum between its value and the speed needed to arrive at the next sample's speed with acceleration $a_s$.
+The equation is:
+\begin{equation}
+\begin{array}{cc}
+v_{x,i}	= \min\left\{ v_{x,i} ,\; \sqrt{ v_{x,i+1}^2 - 2a_s\Delta s } \right\} & , \; i=N-1,N-2,\dots,1\\
+\end{array}
+\end{equation}
+This smoothing ensures that the progression of speed limits can be followed applying a brake value of at most $a_s$.
+
+The profiles $v_\text{max}$ and $v_\text{comf}$, due to their distinct nature, should be smoothed with different braking values.
+The maximum speed $v_\text{max}$ can be smoothed with a value close to $a_\text{max}$ because it represents the feasibility limit.
+On the other hand, $v_\text{comf}$ should be smoothed with the braking value $a_\text{comf}$ that is considered to be {\em comfortable} for the passengers.
+Image \ref{} and \ref{} provides two examples of speed limits smoothed with this technique.
+
+\FloatBarrier
+\subsection{Speed policies}
+
+The previous section showed how most requirements can be expressed as static speed limits, changing with the curvilinear abscissa but fixed in time.
+The other situation that needs to be considered is the one deriving from the presence of {\em road obstacles}.
+Other traffic participant are entities that change state with time and, thus, the generated constraints must be time-dependent too.
+
+%The two type of constraints, static and time-varying, are quite different and pose different requirement on the solution approach.
+%Since static constraints are a special subset of the other, a solution method that consider the time-dependency could solve for both at the same time.
+%Such approach, however, would treat the constraints equally, which is not necessarily a desired behavior.
+The two type of constraints, static and time-varying, are quite different and this reflects also a distinction in the way they should be handled.
+In particular, human drivers react differently to an upcoming turn and the presence of a slow vehicle in the road.
+To allow for a clean separate tuning of the two different behaviors, the proposed solution approach is based on a set of reactive policies.
+The rationale behind it is that each policy is a simple method, devised to deal with a specific defined case, that can be configured independently from the others.
+Properly aggregating policies for the cases of interest, the emerging behavior adjust smoothly to the conditions.
+
+Three distinct policies have been identified:
+\begin{description}
+	\item[Speed limit keeping]: it selects the acceleration according to the static speed limit.
+	\item[Adaptive cruise control]: it selects an acceleration that adjust the ego-speed to that of the leading vehicles and keeps a safe distance.
+	\item[Complete stop]: it takes the car to stop at a certain distance.
+	This additional case is needed to complement the speed limit keeping policy.
+\end{description}
+
+The policies will be detailed next, providing also a safe integration scheme.
+
+\FloatBarrier
+\subsubsection{Speed limit keeping}
+
+The speed limit keeping (SLK in the following) policy deals with the static speed limits $v_\text{max}$ and $v_\text{comf}$.
+Adopting a control-system like approach, this policy computes an instantaneous reference for the acceleration as a weighted sum of speed errors between the go speed and the speed limits.
+To smoothly adapt to the changes in the speed limit, the reference is not computed only for the current position, but using all the values within a look-ahead distance.
+
+Assuming that $v_{car}$ is the ego-speed, $v_{\text{max},i} = v_\text{max}(i \Delta s)$ and $v_{\text{comf},i} = v_\text{comf}(i \Delta s)$ are the sampled speed limits, $\bar{i}$ is the sample index that correspond to the current car position and $M$ is the number of samples needed to cover the look-ahead distance, the acceleration is computed according to:
+\begin{multline}
+a_\text{SLK} = \frac{1-\gamma_\text{s}}{1-\gamma_\text{s}^{M+1}} \sum_{i=\bar{i}}^{\bar{i}+M} \gamma_\text{s}^{i-\bar{i}} \left[
+	K_{\text{s},m}^+ \left( v_{\text{max},i} - v_{car} \right)^+
+	+ K_{\text{s},m}^- \left( v_{\text{max},i} - v_{car} \right)^-\right.\\
+	\left.+ K_{\text{s},c}^+ \left( v_{\text{comf},i} - v_{car} \right)^+
+	+ K_{\text{s},c}^- \left( v_{\text{comf},i} - v_{car} \right)^-
+\right]
+\end{multline}
+where $()^+$ and $()^-$ indicates respectively the positive and negative part of a real number such that $x = (x)^+ + (x)^-$.
+Different gains for positive and negative speed errors permit to achieve the required asymmetry: the car should firmly brake for exceeding $v_\text{max}$, but should not equally accelerate to achieve its value.
+The parameter $\gamma_\text{s}$, chosen to be $0 < \gamma_\text{s} < 1$, is a {\em discount factor} to weight more the speed limit close to the car and exponentially less the far values.
+To keep the resulting acceleration consistent also when changing the look-ahead $M$, the summation is normalized with $(1-\gamma_\text{s})/(1-\gamma_\text{s}^{M+1})$ which is the value of the truncated geometric series.
+
+\FloatBarrier
+\subsubsection{Adaptive cruise control}
+
+The adaptive cruise control (ACC in the following) policy is designed to deal with road obstacles.
+It's assumed that a road obstacle $o_i$ is provided with informations about it's curvilinear abscissa $s_i(t)$ and speed $v_i(t)$ along the road.
+It's also assumed that a reasonable estimate of its future states is available for $t \in [0, T]$.
+
+The function $d_S(v)$ is used to indicate the safety distance required give the speed $v$.
+This function must be selected to provide a reasonable time margin for the vehicle to react to events, an example of such function is:
+\begin{equation}
+d_S(v) = \max\left\{ d_{min} , \; v \right\}
+\end{equation}
+which is the distance covered during 1 second at constant speed $v$, saturated to avoid having a null safety distance.
+To avoid having the car oscillating around the required safety distance, the additional contribution of the speed error between the ego and leading vehicle is added.
+
+To compute the acceleration reference, a time step $\Delta t$ is established and all the leading road obstacles are considered within enough steps to cover the time horizon $T$.
+Assuming $n$ obstacles and $m = \lceil T/\Delta t\rceil$ preview steps, $v_{car}$ the speed of the car and $s_{car}(t)$ that car's curvilinear abscissa at time $t$ (assuming constant speed), the acceleration is computed according to:
+\begin{multline}
+a_\text{ACC} = \min_{\substack{i=1,\dots,n \\ j=0,\dots,m}} \gamma_\text{a}^j \biggl[
+	K_{\text{a},v}^+ (v_i(j \Delta t) - v_{car})^+
+	+ K_{\text{a},v}^- (v_i(j \Delta t) - v_{car})^-\\
+	+ K_{\text{a},d}^+ (s_i(j \Delta t) - d_S(v_i(j \Delta t)) - s_{car}(j \Delta t) )^+\\
+	+ K_{\text{a},d}^- (s_i(j \Delta t) - d_S(v_i(j \Delta t)) - s_{car}(j \Delta t) )^-
+%	+ \Psi\left(\frac{s_i(j \Delta t)-s_{car}(j \Delta t)}{v_{car} - v_i(j \Delta t)}\right)
+	\biggr]
+\end{multline}
+Considering all the road obstacles, choosing the lowest acceleration that results from any of them is necessarily a safe choice.
+In the same way, the minimum is also considered across time, predicting how the distance and speed error will evolve if the ego-vehicle keeps constant speed, using the parameter $\gamma_\text{a}$ ($0 \le \gamma_\text{a} \le 1$) to model the uncertainty about the future.
+
+\FloatBarrier
+\subsubsection{Complete stop}
+
+\FloatBarrier
+\subsection{Results and future development}
 
 
