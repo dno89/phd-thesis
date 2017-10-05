@@ -583,11 +583,48 @@ Stochastic Global Optimization (StoGO) is another global algorithm that makes us
 It works by iteratively dividing the bound-constrained search space into smaller hyper-rectangles via branch-and-bound.
 Each subspace is searched with a variant of the BFGS local search \cite{fletcher1970new}.
 
-The next section will report optimization results for both algorithms.
+The two optimization algorithm are compared on 3 selected test cases:
+\begin{description}
+	\item[Scenario-I]: a long double turn, picture \ref{img:sceI}.
+	\item[Scenario-II]: a straight road segment, picture \ref{img:sceII}.
+	\item[Scenario-III]: a straight road segment with an obstacle in front of the car position, picture \ref{img:sceIII}.
+\end{description}
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap3/scenario-I}
+        \caption{Scenario-I \label{img:sceI}}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{0.45\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap3/scenario-II}
+        \caption{Scenario-II \label{img:sceII}}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{0.45\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap3/scenario-III}
+        \caption{Scenario-III \label{img:sceIII}}
+    \end{subfigure}
+    
+    
+    \caption[Test scenarios]{
+    Test scenarios.
+    The blue rectangle represents the car with the tip of the triangle pointing in the heading direction.
+    The black line indicates the road borders and the black circles are simulated obstacle's vertexes.
+    }
+\end{figure}
+
+The comparison is based on the final value obtained for $J$ varying the number of allowed cost function evaluations and the size of the optimized vector (which is number of curvature control points).
+It's important to analyze how the performance decays reducing the quantity of computation because, depending on the hardware performance, this might be restricted.
+Note that the actual cost value it's not meaningful because it depends on many configuration parameters (tuned to achieve the intended qualitative results) and the value of the true optimum in unknown.
 
 \FloatBarrier
-\subsubsection{Results}
-%TODO
+\subsubsection{Results and future development}
+%TODO: put here qualitative results with the best opt alg
+
 
 \FloatBarrier
 \subsection{Improving stability and planning horizon: path chunks}
@@ -804,13 +841,24 @@ Three distinct policies have been identified:
 	This additional case is needed to complement the speed limit keeping policy.
 \end{description}
 
+These policies are intentionally very simple, which translates to {\em easy to tune}, and they compute an instantaneous reference value for the car's acceleration, assumed to be kept constant until the next planning iteration.
+The computation doesn't explicitly consider the acceleration's bounds, so the final value is clipped in the feasibility interval:
+\begin{equation}
+a = \left\{\begin{array}{ll}
+a_\text{min} &,\; \text{ if } \bar{a} < a_\text{min}\\
+\bar{a} &,\; \text{ if } a_\text{min} \le \bar{a} \le a_\text{max}\\
+a_\text{max} &,\; \text{ otherwise } 
+\end{array}\right.
+\end{equation}
+With a proper tuning of the policies' parameters this clipping is enough to obtain satisfactory results. 
+
 The policies will be detailed next, providing also a safe integration scheme.
 
 \FloatBarrier
 \subsubsection{Speed limit keeping}
 
 The speed limit keeping (SLK in the following) policy deals with the static speed limits $v_\text{max}$ and $v_\text{comf}$.
-Adopting a control-system like approach, this policy computes an instantaneous reference for the acceleration as a weighted sum of speed errors between the go speed and the speed limits.
+Adopting a control-system like approach, this policy computes an instantaneous reference for the acceleration as a weighted sum of speed errors between the ego speed and the speed limits.
 To smoothly adapt to the changes in the speed limit, the reference is not computed only for the current position, but using all the values within a look-ahead distance.
 
 Assuming that $v_{car}$ is the ego-speed, $v_{\text{max},i} = v_\text{max}(i \Delta s)$ and $v_{\text{comf},i} = v_\text{comf}(i \Delta s)$ are the sampled speed limits, $\bar{i}$ is the sample index that correspond to the current car position and $M$ is the number of samples needed to cover the look-ahead distance, the acceleration is computed according to:
@@ -834,7 +882,7 @@ The adaptive cruise control (ACC in the following) policy is designed to deal wi
 It's assumed that a road obstacle $o_i$ is provided with informations about it's curvilinear abscissa $s_i(t)$ and speed $v_i(t)$ along the road.
 It's also assumed that a reasonable estimate of its future states is available for $t \in [0, T]$.
 
-The function $d_S(v)$ is used to indicate the safety distance required give the speed $v$.
+The function $d_S(v)$ is used to indicate the safety distance required given the speed $v$.
 This function must be selected to provide a reasonable time margin for the vehicle to react to events, an example of such function is:
 \begin{equation}
 d_S(v) = \max\left\{ d_{min} , \; v \right\}
@@ -855,11 +903,71 @@ a_\text{ACC} = \min_{\substack{i=1,\dots,n \\ j=0,\dots,m}} \gamma_\text{a}^j \b
 \end{multline}
 Considering all the road obstacles, choosing the lowest acceleration that results from any of them is necessarily a safe choice.
 In the same way, the minimum is also considered across time, predicting how the distance and speed error will evolve if the ego-vehicle keeps constant speed, using the parameter $\gamma_\text{a}$ ($0 \le \gamma_\text{a} \le 1$) to model the uncertainty about the future.
+The safety distance is computed using the obstacle's speed to avoid triggering oscillation when the ego-car slows down to match the leading speed, reducing the required safety speed which, in turn, might cause the car to speed up again and so forth.
 
 \FloatBarrier
 \subsubsection{Complete stop}
 
+Due to the design of the SLK policy, it's evident that a zero speed sample will not cause the car to stop at the required position.
+To compensate for this behavior and enable a precise stop at a given location, the additional complete stop policy is added to the set.
+This policy is enabled by the presence of a null speed limit sample and iteratively computes the required constant acceleration to end the motion at the stop location.
+
+The complete stop also takes into account another problem that arises when the stop location is derived from sensors.
+Due to the noise in the detection process, the stop coordinates may oscillate around the true value and this might cause oscillations in the brake set-point.
+Although this is usually not a safety concern, the hesitating brake action is very uncomfortable.
+To avoid this situation, the complete stop policy introduces an hysteresis to filter small variations and iteratively keeps the minimum among the computed accelerations.
+
+Assuming $s_0$ is the car's curvilinear abscissa, $v_{car}$ the current car speed, $s_S$ is the stop's coordinate, and $a_{\text{CS},i-1}$ the previous acceleration value, the acceleration set-point is computed as:
+\begin{equation}
+a_{\text{CS},i} = \min\left\{ a_{\text{CS},i-1} \;,\; \frac{v_{car}^2}{2(s_S - s_0)} \right\}
+\end{equation}
+The hysteresis is reset is the different between the set-points is higher than a certain threshold and when the policy is no more applicable.
+
+\FloatBarrier
+\subsubsection{Integration scheme}
+
+A proper integration scheme is needed to compute the final reference $a(t)$ from the policies set.
+A popular approach in robotics is to define some scenario-dependent priorities and apply a winner-take-all strategy \cite{jones2004robot}.
+This exclusive selection technique, applied to speed policy arbitration, makes hard to handle mixed situations like performing ACC while stopping at a junction.
+
+To achieve a smooth and safe integration of all the policies, a different scheme is adopted: all the applicable policies are evaluated and the acceleration is selected to be the lowest among all.
+This approach seamlessly handles mixed scenarios and, because all the constraints specify an {\em upper bound} for speed, choosing the lowest acceleration always result in a safe and feasible choice.
+
+The applicability conditions for the speed policies are:
+\begin{description}
+	\item[Speed limit keeping]: alway applicable.
+	\item[Adaptive cruise control]: presence of leading road obstacles in the road.
+	\item[Complete stop]: presence of a 0 value in $v_\text{max}$.
+\end{description}
+
+Results are presented in the next section.
+
 \FloatBarrier
 \subsection{Results and future development}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
