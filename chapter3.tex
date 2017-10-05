@@ -583,7 +583,7 @@ Stochastic Global Optimization (StoGO) is another global algorithm that makes us
 It works by iteratively dividing the bound-constrained search space into smaller hyper-rectangles via branch-and-bound.
 Each subspace is searched with a variant of the BFGS local search \cite{fletcher1970new}.
 
-The two optimization algorithm are compared on 3 selected test cases:
+The two optimization algorithm are compared on 3 test cases, selected to provide different situations:
 \begin{description}
 	\item[Scenario-I]: a long double turn, picture \ref{img:sceI}.
 	\item[Scenario-II]: a straight road segment, picture \ref{img:sceII}.
@@ -597,13 +597,13 @@ The two optimization algorithm are compared on 3 selected test cases:
         \caption{Scenario-I \label{img:sceI}}
     \end{subfigure}
     
-    \begin{subfigure}[b]{0.45\textwidth}
+    \begin{subfigure}[b]{\textwidth}
        	\centering
         \includegraphics[width=\textwidth]{cap3/scenario-II}
         \caption{Scenario-II \label{img:sceII}}
     \end{subfigure}
     
-    \begin{subfigure}[b]{0.45\textwidth}
+    \begin{subfigure}[b]{1\textwidth}
        	\centering
         \includegraphics[width=\textwidth]{cap3/scenario-III}
         \caption{Scenario-III \label{img:sceIII}}
@@ -616,10 +616,61 @@ The two optimization algorithm are compared on 3 selected test cases:
     The black line indicates the road borders and the black circles are simulated obstacle's vertexes.
     }
 \end{figure}
+\begin{table}
+\centering
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\multirow{2}{*}{\bf \# $J$ eval } & \multicolumn{2}{|c|}{\bf CRS} & \multicolumn{2}{c|}{\bf StoGO} \\\cline{2-5}
+& 8 parameters & 16 parameters & 8 parameters & 16 parameters\\\hline
+8000 & -0.051116 & -0.023040 & -0.026461 & 0.017616 \\
+4000 & -0.033066 & -0.005641 & -0.018617 & 0.017616 \\
+2000 & -0.019973 & 0.050888  & -0.016061 & 0.017616 \\
+1000 & 0.024884  & 0.102560  & -0.016061 & 0.075202 \\
+500  & 0.080545  & 0.190447  & -0.016061 & 0.510867 \\\hline
+\end{tabular}
+\caption{Scenario-I optimization results.\label{tb:opt-scenario-I}}
+\end{table}
+\begin{table}
+\centering
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\multirow{2}{*}{\bf \# $J$ eval } & \multicolumn{2}{|c|}{\bf CRS} & \multicolumn{2}{c|}{\bf StoGO} \\\cline{2-5}
+& 8 parameters & 16 parameters & 8 parameters & 16 parameters\\\hline
+8000 & -0.029977 & -0.029928 & -0.097759 & -0.090566\\
+4000 & -0.029942 & -0.029499 & -0.096771 & -0.083746\\
+2000 & -0.029499 & -0.029499 & -0.091908 & -0.083746\\
+1000 & -0.029499 & -0.029499 & -0.083993 & -0.083746\\
+500  & -0.029499 & -0.029499 & -0.083993 & -0.063290\\\hline
+\end{tabular}
+\caption{Scenario-II optimization results.\label{tb:opt-scenario-II}}
+\end{table}
+\begin{table}
+\centering
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\multirow{2}{*}{\bf \# $J$ eval } & \multicolumn{2}{|c|}{\bf CRS} & \multicolumn{2}{c|}{\bf StoGO} \\\cline{2-5}
+& 8 parameters & 16 parameters & 8 parameters & 16 parameters\\\hline
+8000 & 0.040723 & 0.058243 & 0.075119 & 0.081119 \\
+4000 & 0.054579 & 0.093885 & 0.079349 & 0.087597 \\
+2000 & 0.078608 & 0.192431 & 0.079936 & 0.090856 \\
+1000 & 0.162671 & 0.280404 & 0.080588 & 0.091706 \\
+500  & 0.277530 & 0.360404 & 0.080588 & 0.091706\\\hline
+\end{tabular}
+\caption{Scenario-III optimization results.\label{tb:opt-scenario-III}}
+\end{table}
 
-The comparison is based on the final value obtained for $J$ varying the number of allowed cost function evaluations and the size of the optimized vector (which is number of curvature control points).
-It's important to analyze how the performance decays reducing the quantity of computation because, depending on the hardware performance, this might be restricted.
+The comparison is based on the average final value obtained for $J$ varying the number of allowed cost function evaluations (considering also the evaluation required to numerically compute $\nabla J$) and the size of the optimized vector (which is 1 plus the proportional to number of curvature control points).
 Note that the actual cost value it's not meaningful because it depends on many configuration parameters (tuned to achieve the intended qualitative results) and the value of the true optimum in unknown.
+
+Tables \ref{tb:opt-scenario-I}--\ref{tb:opt-scenario-III} shows the results obtained on the three test cases.
+The first consideration is that allowing too much control over the curvature function, increasing the size of the optimized vector, makes the problem harder without providing apparent benefits.
+Another consideration is that StoGO, using the derivative information, is much less sensitive to both the maximum number of function evaluations and the size of the optimized vector.
+With the exception of scenario-II, where StoGO performs always better than CRS, the general tendency is that CRS tend to outperform StoGO with enough computation power.
+With a \texttt{C++} implementation on a \texttt{Intel(R) Core(TM) i7-4790} CPU, to run at 10Hz the real-time computation limit lies around 2000 evaluations, which is roughly where the performance of the two algorithm match.
+For these reasons, considering the improved robustness to compute power limitations, the solution algorithm of choice is StoGO.
+Moreover, for the lack of benefits, the path is parametrized with 7 curvature control points, for a total size of 8.
+
+The next section presents qualitative results for the path planning problem solved with the selected parametrization and algorithm.
 
 \FloatBarrier
 \subsubsection{Results and future development}
