@@ -673,11 +673,6 @@ Moreover, for the lack of benefits, the path is parametrized with 7 curvature co
 The next section presents qualitative results for the path planning problem solved with the selected parametrization and algorithm.
 
 \FloatBarrier
-\subsubsection{Results and future development}
-%TODO: put here qualitative results with the best opt alg
-
-
-\FloatBarrier
 \subsection{Improving stability and planning horizon: path chunks}
 
 The introduced procedure can successfully plan local path that progress along the navigation reference in a collision-free and comfortable way.
@@ -745,6 +740,104 @@ When keeping the path fixed, having a further separate path head avoids the car 
 
 Lastly, another important advantage of this strategy is that, with the except of the very first one, each path is effectively computed with a time bound larger than the one assigned to a single execution.
 In a real-time context, this ameliorate the potential problems deriving from the limited availability of computational time.
+
+\FloatBarrier
+\subsection{Results and future development}
+
+The introduced path planning method is consistently able to find feasible paths that smoothly adapt to road navigation and obstacle avoidance.
+
+Figure \ref{img:scenario-res} show the planning results for the test scenarios selected for the optimization comparison.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap3/scenario-I-res}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap3/scenario-II-res}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap3/scenario-III-res}
+    \end{subfigure}
+    \caption[Test scenarios results]{Qualitative results on the test scenarios used in the previous section.\label{img:scenario-res}}
+\end{figure}
+
+The approach can successfully adapt to a wide variety of planning situations.
+Figure \ref{img:obav-wide} shows examples of navigation with obstacle avoidance in a wide track.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap3/pr-2}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.45\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap3/pr-3}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{0.45\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap3/pr-4}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.45\textwidth}
+          	\centering
+        \includegraphics[width=\textwidth]{cap3/pr-7}
+    \end{subfigure}
+	\caption[Obstacle avoidance in a wide track]{Obstacle avoidance results navigating a wide reference track.\label{img:obav-wide}}
+\end{figure}
+
+Image \ref{img:nav-narrow} depicts navigation results in case of narrow reference tracks.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap3/pr-5}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.45\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap3/pr-6}
+    \end{subfigure}
+    
+	\caption[Narrow track]{Navigation results with a narrow reference track.\label{img:nav-narrow}}
+\end{figure}
+
+A big advantage of the introduced approach is that it can provide a comfortable driving even when the navigation reference is noisy.
+Explicitly including the comfort in the cost function allows the algorithm to find a nice balance between matching the reference shape and avoiding continuous oscillations.
+Image \ref{img:kgraph} shows a comparison between the planned curvature and the one of the intentionally noisy reference, it can be seen how the path filters the unnecessary oscillations.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap3/kgraph}
+    \caption{Smoothing effect on a noisy reference.\label{img:kgraph}}
+\end{figure}
+
+Using a properly shaped potential function, the proposed method can successfully plan also lane change maneuvers, depicted in figure \ref{img:lc}.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap3/lc-1}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.45\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap3/lc-2}
+    \end{subfigure}
+    
+	\caption{Lane change maneuvers.\label{img:lc}}
+\end{figure}
+In case of lane change, the potential is painted with a high value for the current lane, gradually decreasing toward to the target lane, shown in picture \ref{img:lc-pot}.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap3/lc-pot2}
+    \caption{Potential map used to perform lane change maneuvers.\label{img:lc-pot}}
+\end{figure}
 
 %\FloatBarrier
 %\subsection{Improving convergence: WarmNET}
