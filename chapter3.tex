@@ -742,7 +742,7 @@ Lastly, another important advantage of this strategy is that, with the except of
 In a real-time context, this ameliorate the potential problems deriving from the limited availability of computational time.
 
 \FloatBarrier
-\subsection{Results and future development}
+\subsection{Results}
 
 The introduced path planning method is consistently able to find feasible paths that smoothly adapt to road navigation and obstacle avoidance.
 
@@ -764,6 +764,31 @@ Figure \ref{img:scenario-res} show the planning results for the test scenarios s
         \includegraphics[width=\textwidth]{cap3/scenario-III-res}
     \end{subfigure}
     \caption[Test scenarios results]{Qualitative results on the test scenarios used in the previous section.\label{img:scenario-res}}
+\end{figure}
+
+In picture \ref{img:or-err} is shown the effect of the orientation error contribution on the final solution.
+Note how, using only the potential function and the comfort contribution, the path proceeds straight until it ``bounces'' on the borders.
+Properly blending the orientation contribution helps the path to negotiate the turn and, using the look-ahead distance, it finally achieve a natural ``corner-cutting'' behavior.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap3/opt-noorerr}
+        \caption{No orientation error.}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.45\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap3/opt-orerr-nolead}
+        \caption{Simple orientation error.}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{0.6\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap3/opt-orerr-lead}
+        \caption{Orientation error with look-ahead distance.}
+    \end{subfigure}
+    \caption[Effect of the orientation error]{Effect of the orientation error on the planned path.\label{img:or-err}}
 \end{figure}
 
 The approach can successfully adapt to a wide variety of planning situations.
@@ -791,7 +816,6 @@ Figure \ref{img:obav-wide} shows examples of navigation with obstacle avoidance 
     \end{subfigure}
 	\caption[Obstacle avoidance in a wide track]{Obstacle avoidance results navigating a wide reference track.\label{img:obav-wide}}
 \end{figure}
-
 Image \ref{img:nav-narrow} depicts navigation results in case of narrow reference tracks.
 \begin{figure}[h]
     \centering
@@ -813,7 +837,7 @@ Explicitly including the comfort in the cost function allows the algorithm to fi
 Image \ref{img:kgraph} shows a comparison between the planned curvature and the one of the intentionally noisy reference, it can be seen how the path filters the unnecessary oscillations.
 \begin{figure}[h]
     \centering
-    \includegraphics[width=\textwidth]{cap3/kgraph}
+    \includegraphics[width=\textwidth]{cap3/kgraph2}
     \caption{Smoothing effect on a noisy reference.\label{img:kgraph}}
 \end{figure}
 
@@ -822,12 +846,12 @@ Using a properly shaped potential function, the proposed method can successfully
     \centering
     \begin{subfigure}[b]{0.45\textwidth}
     	\centering
-        \includegraphics[width=\textwidth]{cap3/lc-1}
+        \includegraphics[width=\textwidth]{cap3/lc1}
     \end{subfigure}
     ~
     \begin{subfigure}[b]{0.45\textwidth}
        	\centering
-        \includegraphics[width=\textwidth]{cap3/lc-2}
+        \includegraphics[width=\textwidth]{cap3/lc2}
     \end{subfigure}
     
 	\caption{Lane change maneuvers.\label{img:lc}}
@@ -839,8 +863,11 @@ In case of lane change, the potential is painted with a high value for the curre
     \caption{Potential map used to perform lane change maneuvers.\label{img:lc-pot}}
 \end{figure}
 
-%\FloatBarrier
-%\subsection{Improving convergence: WarmNET}
+This section introduced a new approach to path planning in urban environment based on variational methods.
+The algorithm is able to plan local paths that are feasible, collision-free and follow a navigation reference.
+With the introduction of a carefully designed cost function, this approach removes the need of specifying intermediate goal positions leading to a natural driving style.
+Explicitly including the comfort in the optimized function, this planner is able to effectively smooth the potential noise that affect the navigation reference when it's estimated from sensory data.
+The proposed approach has been implemented in \texttt{C++} and deployed on the DEEVA platform, enabling a consistent real-time path planning with computation time as low as 30--40ms on a \texttt{Intel(R) Core(TM) i7-4790 CPU @ 3.60GHz}.
 
 \FloatBarrier
 \section{Speed planning}
@@ -1087,9 +1114,17 @@ The applicability conditions for the speed policies are:
 Results are presented in the next section.
 
 \FloatBarrier
-\subsection{Results and future development}
+\subsection{Results}
 
+\FloatBarrier
+\section{Trajectory planning}
+%TODO explain the integration of path planning and speed planning
 
+\FloatBarrier
+\subsection{Results}
+
+\FloatBarrier
+\subsection{Future development}
 
 
 
