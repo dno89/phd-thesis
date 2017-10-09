@@ -1116,15 +1116,119 @@ Results are presented in the next section.
 \FloatBarrier
 \subsection{Results}
 
+The reactive speed policies successfully provide a consistent smooth acceleration reference for the driving cases of interest.
+The results are presented from the simulation of scenarios designed to show the behavior of the three developed policies.
+
+
+Figure \ref{im:speed-sl} shows the car speed against the speed limits.
+The speed limit is saturated at 30$m/s$ and the low peaks are due to the lateral acceleration constraints.
+The car's speed is always lower than $v_\text{max}$, loosely following $v_\text{comf}$ but allowing some violations to avoid excessive braking action.
+Image \ref{im:sl-a} depicts the relative acceleration reference showing that it changes smoothly and thus results in a comfortable driving.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap3/speed-sl}
+        \caption{Speed of the car and speed limits.\label{im:speed-sl}}
+    \end{subfigure}
+
+    \begin{subfigure}[b]{\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap3/sl-a}
+        \caption{Acceleration reference from the speed limit keeping policy.\label{im:sl-a}}
+    \end{subfigure}
+\end{figure}
+
+To evaluate the adaptive cruise control policy, figure \ref{im:acc1} shows the car's reaction to the presence of a road obstacle.
+The obstacle has a constant speed of 20$m/s$ and is detected at a distance of about 40$m$.
+Note how the car's speed, despite a speed limit of 50$m/s$, adjust to the obstacle's speed and the distance from the obstacle sets on the intended value of 20$m$ without oscillations.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap3/acc1-sa}
+        \caption{Speed and acceleration of the ego-car.}
+    \end{subfigure}
+
+    \begin{subfigure}[b]{\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap3/acc1-d}
+        \caption{Distance from the leading vehicle.}
+    \end{subfigure}
+    \caption[ACC test case 1]{ACC results when approaching a vehicle from the distance.\label{im:acc1}}
+\end{figure}
+Another case is provided in picture \ref{im:acc2} that corresponds to a late detection of a slow obstacle.
+This scenario is more challenging and require a more aggressive reaction.
+The obstacle's speed is 10$m/s$ and the detection distance about $20m$.
+Moreover the obstacle suddenly brakes with acceleration $-3m/s^2$ to a complete stop, forcing the car to another emergency brake.
+Note how the car's braking action is firm to avoid a potential collision.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap3/acc2-sa}
+    \end{subfigure}
+
+    \begin{subfigure}[b]{\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap3/acc2-d}
+    \end{subfigure}
+    \caption[ACC test case 2]{ACC results when a slow obstacle is detected at short distance.\label{im:acc2}}
+\end{figure}
+
+Finally, figure \ref{img:cs} shows the acceleration reference deriving from the complete stop policy when approaching a stop line.
+The car end it's motion at the intended distance from the stop line.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap3/cs}
+    \caption{Complete stop.\label{img:cs}}
+\end{figure}
+
 \FloatBarrier
 \section{Trajectory planning}
-%TODO explain the integration of path planning and speed planning
+
+The presented algorithms to path and speed planning are integrated to produce a local trajectory for the car.
+First, the path planning routine is executed to find a feasible path that keeps the car within the driving reference and avoids static obstacles.
+The final path is thoroughly checked, providing for each sample the distance from the navigation borders and the closest obstacle.
+These informations are used to adjust the speed accordingly: the speed limit is set to 0 before a collision and lowered when passing close to obstacles.
+Secondly, an acceleration reference is computed in order to satisfy the speed's upper bounds, safety distance and possible active stop lines.
+Combining path and acceleration, the trajectory for the car is fully specified.
+
+As previously stated, the separate solution of path planning and speed tuning makes the overall problem easier, but the solution found is potentially sub-optimal.
+The most relevant example of sub-optimality is the behavior of the car when facing a road obstacle that cannot be avoided with the pure braking action.
+This undesirable situation can arise from detection latencies and pose a serious safety threat.
+To deal with this situation and other potential unwanted behaviors, a dedicated preprocessing is carried out before the planning phase.
+
+Each road obstacle is checked to establish whether it can be avoided with the pure braking action.
+Accounting for delays and a fixed reaction time, the motion of the car subject to an emergency brake is compared with the future states of the obstacles to see if a collision state is predicted.
+If the obstacle results in a potential collision, then it's not treated just like a road obstacle, but it's instantaneous state is used also as a raw obstacle, triggering an avoidance maneuver.
+In this way, beside the aggressive braking, the car also tries a swerve to avoid the impact.
+
+Another unwanted behavior is the car trying to avoid an obstacle that totally occludes the navigation reference.
+While a collision is avoided adjusting the speed limit, the steering action causes a very uncomfortable driving feeling.
+To avoid this minor issue, the raw obstacles that leave a free passage that is not enough for the car to comfortably fit, are treated as static road obstacles (subject to previous check).
+Using this trick, the car comes comfortably to a stop without modifying the regular driving path.
 
 \FloatBarrier
 \subsection{Results}
 
 \FloatBarrier
-\subsection{Future development}
+\subsection{Conclusion and future development}
+
+The described local trajectory planner is able to provide a feasible, collision-free local trajectory to execute a wide range of maneuvers like lane keeping, lane change and basic intersection negotiation.
+Leveraging a separate solution method for path and speed, it can deliver real-time results with limited computational effort.
+The innovative cost function design departs from the classic quadratic cost to deal with problems arising from real driving cases and often neglected in the purely theoretic solution approaches.
+
+The proposed approach has, however, some limitations that should be overcome.
+
+First, the separate solution method that permits real-time performance is also a weak spot of the algorithm.
+Planning the speed having the path already fixed leads to possible sub-optimality in the resulting behavior.
+Fixing the most relevant unwanted behaviors requires hand-designed ``tricks'' that, however, fail to be general and cover other cases.
+In particular, complex configurations of moving obstacles can only be handled in a conservative way with braking action.
+Resolving this issue requires the simultaneous planning of path and speed.
+To perform this joint planning efficiently, the algorithm might use successive 
+
+Secondly, th
 
 
 
