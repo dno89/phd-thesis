@@ -10,4 +10,81 @@
 \vspace{1.0cm}
 }
 
-The previous chapter introduced some key components, of the three main autonomous vehicles' functional areas, that enable autonomous navigation from sensory information in structured environments.
+The previous chapter introduced some key components, in the three main autonomous vehicles' functional areas, that enable autonomous navigation from sensory information in structured environments.
+In the perception domain, a novelty application of CNN to ego-lane detection was introduced, along with a semi-automatic annotation technique that enabled the fast and cheap development of a relatively large dataset.
+In the data fusion area, a new approach to road path estimation from multiple sensors was proposed.
+Using the moving window estimation technique, the algorithm achieved a good precision and satisfying stability despite the noise present in the input.
+Finally, in the planning domain, an efficient local trajectory planner, based on speed-tuning and variational methods, was introduced proving the ability to provide feasible, collision-free trajectory to implement several maneuvers.
+
+The newly introduced components have been specifically designed and implemented to be employed on the autonomous-driving platform DEEVA, described in section \ref{s:deeva}.
+Since the focus of this work is the practical application on a real vehicle, the development of all the algorithm needed to manage all the problematics arising from real-world applications.
+This research work tries to be a point of contact between theory and application, aiming for a balance between theoretical justification and practical applicability.
+
+To further prove the applicability of the outcomes of this thesis, the next section describes the setup and execution of a public demo, held in Parma in March 2017, which saw DEEVA driving in urban environment from sensory inputs with controlled traffics \cite{demopm}.
+
+\FloatBarrier
+\section{Demo: setup and execution}
+
+\FloatBarrier
+\section{Future development}
+
+The present work introduced important elements to enable autonomous driving from sensory input.
+For what concerns the detection and data-fusion, emphasis was placed on improving the stability and reliability of the derived navigation reference.
+Planning main focus is to provide natural and comfortable driving and to guarantee robustness to noisy references.
+
+The CNN based ego-lane detection can be further improved collecting more data.
+Moreover, the fixed-length limitation should be removed and the estimation of other lanes enabled.
+In it's ultimate evolution, this network should be able to identify all the available driving reference in the image, correctly identifying also the topology of intersections.
+
+The road path estimation robustness could be improved using, when available, maps informations to exclude false detections and provide a prior on the road shape.
+Estimating intersections will eventually be a required capability of this component also.
+
+Finally, the local trajectory planner should be evolved in order to manage general timing constraints on the vehicle states.%lower bounds constraints on the vehicle speed.
+This capability is required to perform complex merging maneuver, for example when moving ``bubbles'' in the traffic can be exploited to safely merge in.
+
+As a general development direction, I think the focus should shift on empowering the feedback connections between the three functional ares.
+The classic ``feed-forward'' view of perception, data fusion and planning has a severe limitation: it fails to capture  the ``attention'' mechanism likely needed to handle complex scenarios within human-level reaction times.
+An example of such feedback interaction could be: the behavioral planning communicates the intention of changing lane, in response the data-fusion changes the acceptance threshold of incoming obstacle from that lane, possibly allowing some false-positives (relatively harmless in this situation), but minimizing the false-negatives that would result in a dangerous situation.
+Moreover, as part of the feedback, the data fusion can ask the perception to focus on a particular region that has high uncertainty.
+This feedback interaction is a proposal that moves toward an architecture that minimize the information loss due to the separation of the functionalities in different blocks.
+Ideally, the architecture should allow the computation to be conditioned on every relevant bit of information, regardless of its functional classification.
+
+The achievement of level 5, full-autonomous driving seems to get closer by the day.
+The potential benefits of this revolutionary technology are huge and, whether it will be a product or a service (we will eventually see both applications), the impact will be profound.
+The solutions proposed in this thesis represent only a fraction of the functionalities required, but 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
