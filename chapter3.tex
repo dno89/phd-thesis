@@ -1158,7 +1158,7 @@ Note how the car's speed, despite a speed limit of 50$m/s$, adjust to the obstac
     \caption[ACC test case 1]{ACC results when approaching a vehicle from the distance.\label{im:acc1}}
 \end{figure}
 Another case is provided in picture \ref{im:acc2} that corresponds to a late detection of a slow obstacle.
-This scenario is more challenging and require a more aggressive reaction.
+This scenario is more challenging and requires a more aggressive reaction.
 The obstacle's speed is 10$m/s$ and the detection distance about $20m$.
 Moreover the obstacle suddenly brakes with acceleration $-3m/s^2$ to a complete stop, forcing the car to another emergency brake.
 Note how the car's braking action is firm to avoid a potential collision.
@@ -1185,12 +1185,12 @@ The car end it's motion at the intended distance from the stop line.
 \end{figure}
 
 \FloatBarrier
-\section{Trajectory planning}
+\section{Trajectory planning results}
 
 The presented algorithms to path and speed planning are integrated to produce a local trajectory for the car.
 First, the path planning routine is executed to find a feasible path that keeps the car within the driving reference and avoids static obstacles.
 The final path is thoroughly checked, providing for each sample the distance from the navigation borders and the closest obstacle.
-These informations are used to adjust the speed accordingly: the speed limit is set to 0 before a collision and lowered when passing close to obstacles.
+These informations are used to adjust the speed accordingly: the speed limit is set to 0 before a collision and lowered when passing close to obstacles and borders.
 Secondly, an acceleration reference is computed in order to satisfy the speed's upper bounds, safety distance and possible active stop lines.
 Combining path and acceleration, the trajectory for the car is fully specified.
 
@@ -1198,19 +1198,50 @@ As previously stated, the separate solution of path planning and speed tuning ma
 The most relevant example of sub-optimality is the behavior of the car when facing a road obstacle that cannot be avoided with the pure braking action.
 This undesirable situation can arise from detection latencies and pose a serious safety threat.
 To deal with this situation and other potential unwanted behaviors, a dedicated preprocessing is carried out before the planning phase.
-
 Each road obstacle is checked to establish whether it can be avoided with the pure braking action.
 Accounting for delays and a fixed reaction time, the motion of the car subject to an emergency brake is compared with the future states of the obstacles to see if a collision state is predicted.
 If the obstacle results in a potential collision, then it's not treated just like a road obstacle, but it's instantaneous state is used also as a raw obstacle, triggering an avoidance maneuver.
 In this way, beside the aggressive braking, the car also tries a swerve to avoid the impact.
+Figure \ref{im:emav} shows a sequence in which the car avoids a collision in this way; the potential is provided to emphasize that the road obstacle is treated also like a raw obstacle.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap3/emav-1}
+        \caption{\label{img:f1}}
+    \end{subfigure}
+	~
+    \begin{subfigure}[b]{0.45\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap3/emav-2}
+        \caption{\label{img:f2}}
+    \end{subfigure}
+    
+	\begin{subfigure}[b]{0.45\textwidth}
+	    \centering
+	    \includegraphics[width=\textwidth]{cap3/emav-3}
+	    \caption{\label{img:f3}}
+	\end{subfigure}
+	~
+	\begin{subfigure}[b]{0.45\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{cap3/emav-4}
+		\caption{\label{img:f4}}
+	\end{subfigure}
+	
+    \caption[Emergency avoidance]{
+    	Sequence showing an emergency avoidance.
+    	A close, slow obstacle is detected triggering a full brake \ref{img:f1}.
+    	The car comes close to the obstacle within a safe distance \ref{img:f2}, ,but the obstacle suddenly brakes \ref{img:f3}.
+    	The car tries an avoidance maneuver to mitigate the impact \ref{img:f4}.
+    	\label{im:emav}
+    }
+\end{figure}
 
 Another unwanted behavior is the car trying to avoid an obstacle that totally occludes the navigation reference.
 While a collision is avoided adjusting the speed limit, the steering action causes a very uncomfortable driving feeling.
 To avoid this minor issue, the raw obstacles that leave a free passage that is not enough for the car to comfortably fit, are treated as static road obstacles (subject to previous check).
 Using this trick, the car comes comfortably to a stop without modifying the regular driving path.
-
-\FloatBarrier
-\subsection{Results}
 
 \FloatBarrier
 \subsection{Conclusion and future development}
@@ -1219,34 +1250,20 @@ The described local trajectory planner is able to provide a feasible, collision-
 Leveraging a separate solution method for path and speed, it can deliver real-time results with limited computational effort.
 The innovative cost function design departs from the classic quadratic cost to deal with problems arising from real driving cases and often neglected in the purely theoretic solution approaches.
 
-The proposed approach has, however, some limitations that should be overcome.
+The proposed method has, however, some limitations that should be overcome.
 
 First, the separate solution method that permits real-time performance is also a weak spot of the algorithm.
 Planning the speed having the path already fixed leads to possible sub-optimality in the resulting behavior.
 Fixing the most relevant unwanted behaviors requires hand-designed ``tricks'' that, however, fail to be general and cover other cases.
 In particular, complex configurations of moving obstacles can only be handled in a conservative way with braking action.
 Resolving this issue requires the simultaneous planning of path and speed.
-To perform this joint planning efficiently, the algorithm might use successive 
+To perform this joint planning efficiently, the algorithm might use a series of motion approximations with increasing detail in order to perform the final complete trajectory optimization in a well defined spacial-temporal region.
 
-Secondly, th
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+The other major limitation is related to the speed tuning method.
+This simple solution approach has the drawback of handling only upper bounds constraints on the speed.
+This limitation is due to the chosen integration scheme and restricts the planner from handling complex merging scenario where the car might be required to have a minimum speed in order to safely merge into the traffic.
+This restriction is not severe and can be solved introducing a new policy, activated in mutual exclusion with the others, explicitly designed to handle such case.
+Such problem would not arise with a joint solution method.
 
 
 
