@@ -25,14 +25,127 @@ To further prove the applicability of the outcomes of this thesis, the next sect
 \FloatBarrier
 \section{Demo: setup and execution}
 
+The platform used to demonstrate the autonomous driving ability is the DEEVA vehicle.
+The following sections detail the DEEVA's software setup and the overall demo structure.
+
+\FloatBarrier
+\subsection{DEEVA setup}
+
+DEEVA features a distributed software architecture that reflects the network of computing nodes.
+The communication is based on a publisher-subscriber protocol that establish the format for the data exchange.
+Exploiting the UPD broadcast, this protocol allows the transparent communication between any application regardless of their physical location.
+
+A complete list and description of the algorithms used to enable level-3 autonomy is provided next.
+
+\subsubsection{Perception}
+
+The sensor suite used for the perception task is composed of solely the FFN stereo couple and the front RADAR, see \ref{img:deeva_full_sensors} for the sensors' map.
+The FFN right camera is used to execute a lane detection algorithm, the CenterNET and a street sign detector.
+The stereo information is used by the barriers and curbs detection algorithm and by a stereo obstacle detector.
+The obstacle detector also integrates two classifiers to identify vehicles and pedestrians.
+
+These perception algorithm are distributed on two separate PCs, one runs the lane detector, the CenterNET and the street sign detector, while the other takes care of curbs/barriers and obstacles detection.
+
+\subsubsection{Data fusion}
+
+The data-fusion module runs on a dedicated PC, communicating with both the perception algorithms and the planner/control.
+It is composed of 4 separate {\em filters} that accomplish different tasks.
+
+The fundamental block is the positioning filter.
+Its information is used by all the other filters and it's dispatched to the planning module.
+This filter estimates the positioning of the vehicle in two different references systems: {\em global} and {\em navigation}.
+The global reference system provides the absolution localization of car using a low-cost GPS and matching the detection of lane, barriers/curbs and street signs with a geo-localized map of recorded features.
+The global positioning represents the most likely estimate of the car's absolute location in the world, but lacks any local consistency in that it can discontinuously jump to follow new detections.
+The navigation reference, instead, derives from the integration of the car's odometry, refined with accelerations and angular rates.
+It has no absolute meaning, but provides local consistency.
+The positioning information is used by the other data-fusion filters and the planning module.
+
+The road path estimation filter provides a navigation reference from lane markings, CenterNET, RADAR and barriers/curbs.
+
+The obstacle filter produces a refined estimation of the obstacle's position, motion and classification using the informations from the stereo obstacle detector, RADAR and pedestrian/vehicle classifier.
+
+Finally, the map manager filter handles the map database, dispatching the relevant geo-localized features or recorded navigation tracks when available.
+The use of recorded tracks, which contradicts the scope of this work, is exploited to handle the roundabouts present in the course without interrupting the autonomous driving.
+Since the correct detection of a driving reference when in roundabouts is beyond the ability of this setup (due to both sensors' FOV and algorithmic limitations), when the car approaches a roundabout, the system sends a recorded track to be used in place of the one derived from the sensors.
+The absolute localization is precise enough to allow navigation from maps because the beginning of roundabouts is very rich in features (street signs, curbs, markings).
+
+\subsubsection{Planning}
+
+The planning module uses another dedicated PC and integrates a basic behavioral layer with the local trajectory planner previously introduced.
+Since the demo follows a predetermined course, no routing algorithm is needed.
+
+The behavioral planner is responsible for providing basic intersection handling, yielding to pedestrian and regular lane navigation.
+The handling of intersections (roundabout) is based on simple occupation considerations: if a vehicle is detected within the intersection limits, the ego-car will stop and yield, navigating the recorded intersection track when free.
+Pedestrian are handles similarly, if they're detected near the zebra crossing, the stop line will activate causing the car to stop and wait for the area to be clear.
+For safety reason, pedestrian detected within the road boundaries always trigger a stop line before their position.
+This layer also takes care of switching between perceived and recorded track when approaching roundabouts.
+
+The selected navigation reference with possible active stop lines is used by the local trajectory planner to find a proper trajectory for the car.
+
+The same computing node hosts the low level controller for the car.
+Also the control scheme is split between steering and gas/brake.
+A path tracker based on pure pursuit \cite{amidi1991integrated} controls the steering wheel.
+The gas and brake pedals are actuated from a couple of second order linear controllers that compensate the car dynamics and follow the speed and acceleration reference.
+
+\FloatBarrier
+\subsection{Demo structure}
+
+The public demonstration was held in Parma's neighborhood Parmamia, on March 23, 2017.
+The demo area was in a controlled traffic state, designed to show all the autonomous features of the DEEVA's setup.
+Figure \ref{img:dlayout} shows the demo's course in red, highlighting different zones corresponding to specific challenges.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap4/demolayout}
+    \caption[Demo course]{Demo course with specific zones highlighted.\label{img:dlayout}}
+\end{figure}
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap4/dempm-z1}
+        \caption{Zone 1: avoidance of parked vehicles. \label{img:z1}}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap4/dempm-z2}
+        \caption{Zone 2: ACC and traffic jam. \label{img:z2}}
+    \end{subfigure}
+        
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{cap4/dempm-z3}
+        \caption{Zone 3: yield at pedestrian crossing. \label{img:z3}}
+    \end{subfigure}
+    \caption[Captures of the demo execution from inside the car]{Captures of the demo execution from inside the car. The PC that can be seen on the right was used for monitoring the health of the system.}
+\end{figure}
+
+In zone 1, parked vehicles were present on the side of the road, some were intentionally parked there other were already in place.
+Since the cars were actually inside the road boundaries, DEEVA demonstrated the ability to avoid static obstacles.
+Picture \ref{img:z1} shows a capture from the inside of the vehicle when avoiding a side obstacle.
+
+Zone 2 is where the ACC ability was displayed, safely following one of our vehicle.
+This area ended with a simulated jam, causing a stop-and-go like behavior of DEEVA.
+Picture \ref{img:z2} shows the simulated jam.
+
+Finally, in zone 3 the pedestrian crossing was activated by our actors and DEEVA stopped, waiting for the zebra to be clear.
+This can be seen in picture \ref{img:z3}.
+
+%Following this plan DEEVA successfully completed multiple runs, showing its capabilities to public figures like the Parma's major and the European Transport commissioner's delegate \cite{}.
+
+As already described, the car navigated using the sensory informations everywhere except when in roundabouts; those were negotiated using pre-recorded tracks and global localization coming from low cost GPS and feature matching.
+DEEVA successfully completed multiple runs, during which the driver and passenger were monitoring the execution for safety reasons.
+
+
+
 \FloatBarrier
 \section{Future development}
 
 The present work introduced important elements to enable autonomous driving from sensory input.
 For what concerns the detection and data-fusion, emphasis was placed on improving the stability and reliability of the derived navigation reference.
-Planning main focus is to provide natural and comfortable driving and to guarantee robustness to noisy references.
+Planning main focus was to provide a natural and comfortable driving and to guarantee robustness to noisy references.
 
-The CNN based ego-lane detection can be further improved collecting more data.
+The CNN based ego-lane detection can be further improved collecting more data and covering more cases.
 Moreover, the fixed-length limitation should be removed and the estimation of other lanes enabled.
 In it's ultimate evolution, this network should be able to identify all the available driving reference in the image, correctly identifying also the topology of intersections.
 
@@ -51,40 +164,4 @@ Ideally, the architecture should allow the computation to be conditioned on ever
 
 The achievement of level 5, full-autonomous driving seems to get closer by the day.
 The potential benefits of this revolutionary technology are huge and, whether it will be a product or a service (we will eventually see both applications), the impact will be profound.
-The solutions proposed in this thesis represent only a fraction of the functionalities required, but 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+The methods proposed in this thesis provide only a fraction of the functionalities required for AD, but represent a small step toward its practical solution.
