@@ -54,7 +54,12 @@ Defining $\mathcal{X}_{free} = \mathcal{X} \smallsetminus \mathcal{X}_{obs}$ the
 Where $D(\cdot)$ indicates a set of possible additional constrains that must be satisfied.
 
 In the context of autonomous cars, $\mathcal{X}$ is usually the pose ans speed of the vehicle so that $\textsc{z} = (x, y, \theta, v)^\top \in \mathcal{X} = \mathbb{R}^2\times \mathbb{S}^1 \times \mathbb{R}$ specifies the 2D position, orientation and speed of the vehicle.
-The car model is also subject to differential constraints that can be derived from the equivalent bicycle model \cite{de1998feedback}, shown in figure \ref{}.
+The car model is also subject to differential constraints that can be derived from the equivalent bicycle model \cite{de1998feedback}, shown in figure \ref{img:bicycle}.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{cap3/bicycle}
+    \caption{Equivalent bicycle model for car-like kinematics.\label{img:bicycle}}
+\end{figure}
 Assuming zero side-slip of the wheel, the kinematic equations are:
 \begin{equation}
 \label{eq:car-kin}
@@ -84,7 +89,18 @@ In the context of autonomous driving, there are three main approach families to 
 
 Lattice approaches reduce the planning problem to a graph search problem.
 The graph is generated from a set of proper motion primitives, also called generators, and exhibits a lattice structure meaning that each vertex can be expressed as a linear combination of the graph's generators.
-The lattice graph shows a regular structure, see image \ref{} for a comparison between lattice and non-lattice graphs taken from \cite{paden2016survey}.
+The lattice graph shows a regular structure, see image \ref{img:lvsnl} for a comparison between lattice and non-lattice graphs taken from \cite{paden2016survey}.
+\begin{figure}[h]
+	\centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap3/lattice-graph}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap3/nonlattice-graph}
+    \end{subfigure}
+    \caption[Comparison of lattice and non-lattice]{Comparison of the space coverage of lattice graph (left) and non-lattice graph (right).\label{img:lvsnl}}
+\end{figure}
 Choosing the appropriate motion primitives, this approach can easily handle dynamic-constrained system \cite{pivtoraiko2009differentially} and a trajectory can be generated including time in the space of the graph.
 Removing edges that intersects obstacles, the planning is then performed searching a path in the graph that reaches the goal region while optimizing some cost.
 
@@ -172,8 +188,8 @@ The navigation reference is assumed to be provided as a sorted series of waypoin
 	\item Curvature.
 	\item Speed limit.
 \end{itemize}
-Of these information, the coordinate of the center, orientation and width are used to perform path planning, while the curvature and the speed limit are relevant to choose the proper speed for the path.
-Image \ref{} shows an example of possible navigation reference.
+Of these information, the coordinate of the center, orientation and width are used to perform path planning, while the curvature and the speed limit are relevant to choose the proper speed for the planned path.
+%Image \ref{} shows an example of possible navigation reference.
 When, during lane change, two or more lanes are available they will be represented as separate navigation references with adjacency informations.
 
 For what concern the obstacles, the separate solution for path and speed forces a distinction on their type. %the type of obstacle.
@@ -315,7 +331,29 @@ To avoid such dangerous jumps, the states are extracted with a constant step $\D
 P = \left\{ \textsc{z}_i = \colvec3{x_i}{y_i}{\theta_i} = \textsc{z}(i \Delta s) \mid 0 \le i \Delta s \le s_f  \right\}
 \end{equation}
 has a variable number of elements that depends on the overall length $s_f$.
-Figure \ref{} shows some examples of curvature functions and resulting paths.
+Figures \ref{img:kpath1} and \ref{img:kpath2} show examples of curvature functions and resulting paths.
+\begin{figure}[h]
+	\centering
+    \begin{subfigure}[b]{0.4\textwidth}
+        \includegraphics[width=\textwidth]{cap3/k1}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+        \includegraphics[width=\textwidth]{cap3/path1}
+    \end{subfigure}    
+    \caption{Curvature profile and relative path.\label{img:kpath1}}
+\end{figure}
+\begin{figure}[h]
+	\centering
+    \begin{subfigure}[b]{0.4\textwidth}
+        \includegraphics[width=\textwidth]{cap3/k2}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.5\textwidth}
+        \includegraphics[width=\textwidth]{cap3/path2}
+    \end{subfigure}
+    \caption{Another example of curvature and resulting path.\label{img:kpath2}}
+\end{figure}
 
 This section detailed the parametrization of the curvature function and the procedure to map this curvature to a path, given an initial state.
 
@@ -442,31 +480,87 @@ With this perspective, the embedding of information in $\Phi$ is called {\em pot
 Using road coordinates, boundaries have a very natural representation: for every value of $s$, they correspond to $d = \pm w/2$, where $w$ is the reference width.
 Given the value assigned to boundaries $p_B$, the potential image will have two stripes of value $p_B$ at $d = \pm w/2$ extending for $w_c/2$ toward the center.
 To ease the optimization process, instead of having a neat boundary mark, this is linearly smoothed toward the center.
-Figure \ref{} shows the final effect of painting the boundaries on the potential map.
+Figure \ref{img:pot-border} shows the final effect of painting the boundaries on the potential map.
+When displaying potential maps, black correspond to the lowest potential area while yellow is the highest value.
+\begin{figure}[h]
+	\centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap3/cpot-border}
+        \caption{\label{img:cpot-b}}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap3/rpot-border}
+        \caption{\label{img:rpot-b}}
+    \end{subfigure}
+    \caption[Border painting]{Border painting, displayed in Cartesian \ref{img:cpot-b} and road coordinates \ref{img:rpot-b}.\label{img:pot-border}}
+\end{figure}
 
 Embedding obstacles requires little more work.
 Assuming that each obstacle is expressed as the collection of contour vertices, their road coordinates are computed with equations \eqref{eq:sproj}-\eqref{eq:dproj}, obtaining $o_r = \{ p_1,\dots,p_n \vert p_i = \colvec2{s_i}{d_i} \}$.
 To handle sparse contours, the obstacles are approximated with their {\em road-aligned bounding box}, which is a rectangle in road coordinate defined by the two corners: 
 \begin{equation}
 \begin{array}{ll}
-p_\text{bottom left} &= \colvec2{s_{bl} = \min_i s_i}{d_{bl} = \min_i d_i}\\
-p_\text{top right} &= \colvec2{s_{tr} = \max_i s_i}{d_{tr} = \max_i d_i}\\
+p_\text{bl} &= \colvec2{s_{bl} = \min_i s_i}{d_{bl} = \min_i d_i}\\
+p_\text{tr} &= \colvec2{s_{tr} = \max_i s_i}{d_{tr} = \max_i d_i}\\
 \end{array}
 \end{equation}
-See \ref{} for an example.
+See \ref{img:rabb} for an example.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{cap3/rabb}
+    \caption{Road aligned bounding box.\label{img:rabb}}
+\end{figure}
 When embedding the obstacles in the potential, two expedients are used to help the optimization.
 
 First, when the obstacles are located near one side of the reference it's easy to locate the best evasion direction.
 To help the path converge toward the best avoidance maneuver, the potential is painted asymmetrically, assigning higher cost to the ``wrong'' evasion side.
 If the potential assigned to obstacles is $p_O$, the obstacle is painted with values that change linearly from $\eta p_O$ ($\eta > 1$) to $p_O$ going from one side to the other.
-Image \ref{} shows an example of asymmetric and symmetric obstacles.
+Image \ref{img:pot-obstacles} shows an example of asymmetric obstacles painting.
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}[b]{0.48\textwidth}
+    	\includegraphics[width=\textwidth]{cap3/cob}
+    	\caption{\label{img:cob}}
+	\end{subfigure}
+	
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap3/cpot-ob}
+        \caption{\label{img:cpot-o}}
+    \end{subfigure}
+    ~
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{cap3/rpot-ob}
+        \caption{\label{img:rpot-o}}
+    \end{subfigure}
+    \caption[Obstacles painting]{Obstacles on the track \ref{img:cob}and relative potential in Cartesian \ref{img:cpot-o} and road coordinates \ref{img:rpot-o}.\label{img:pot-obstacles}}
+\end{figure}
 
 Secondly, to address the issue of limited planning horizon, the potential of the obstacle is back-smoothed up to a distance proportional to the speed of the car.
 Assuming that obstacles were painted as boxes with sharp boundaries, when planning a path the cost function would assign high cost only to paths long enough to reach the obstacles' zone.
 This would mean that, even with the obstacles already in the potential map, the car would not react until it's close enough that the planned paths interact directly with the obstacles, possibly resulting in abrupt avoidance maneuvers.
 Avoiding ``last-moment'' evasions, requires the path to be aware of the presence of obstacle ahead; this is obtained smoothing the obstacles' potential in the decreasing $s$ direction up to a distance obtained multiplying the current car speed with a configured reaction time $t_r$.
-Figure \ref{} shows the effect of increasing speed on the potential smoothing.
+Figure \ref{img:ob-speed} shows the effect of increasing speed on the potential smoothing.
 To further discourage paths in collision course even with far obstacles, a small potential $\epsilon_O$ is assigned to $d = [d_{bl}, d_{tr}]$ for $s \le s_{bl}$.
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}[b]{0.7\textwidth}
+    	\includegraphics[width=\textwidth]{cap3/ob-v0}
+    	\caption{Car speed = 0$m/s$.}
+	\end{subfigure}
+	
+	\begin{subfigure}[b]{0.7\textwidth}
+    	\includegraphics[width=\textwidth]{cap3/ob-v5}
+    	\caption{Car speed = 5$m/s$.}
+	\end{subfigure}
+		
+	\begin{subfigure}[b]{0.7\textwidth}
+    	\includegraphics[width=\textwidth]{cap3/ob-v10}
+    	\caption{Car speed = 10$m/s$.}
+	\end{subfigure}
+	
+    \caption{Effect of car's speed on obstacle painting.\label{img:ob-speed}}
+\end{figure}
 
 The exposed procedures permit the definition of the full potential map $\Phi_{i,j}$.
 The samples are then linearly interpolated to provide access to any $(s,d)$ coordinates.
@@ -490,7 +584,7 @@ The dynamic of $\theta$, as prescribed by the equation \eqref{eq:car-path-system
 It must be noted that this contribution might be contrasting with the minimization of the accumulated potential: avoidance maneuvers take the car's orientation away from the one of the road.
 Since the potential encodes informations directly related to {\em safety}, the orientation errors must be weighted with a proper coefficient $\alpha_o \ge 0$ in order to allow avoidance maneuvers when needed.
 
-Figure \ref{} shows a comparison of convergence results for various values of $\alpha_o$.
+%Figure \ref{} shows a comparison of convergence results for various values of $\alpha_o$.
 
 The introduced orientation error effectively helps the convergence, but it also introduces a side effect: the car follows the exact same shape of the road.
 While this can sound pretty natural, when tested on the real car it results in a quite unnatural driving behavior.
@@ -498,7 +592,7 @@ This feeling comes from the tendency of human drivers to ``cut the corners'' so,
 
 To achieve this {\em natural} driving style, the orientation error can be modified introducing a look-ahead distance $d_l$.
 For each car pose, the error contribution is computed comparing the orientation the car would have keeping the current curvature constant for $d_l$ meters, with the one of the reference $d_l$ meters ahead from the current position.
-Figure \ref{} illustrates the orientation error with look-ahead and images \ref{} shows the qualitative difference in the final path.
+%Figure \ref{} illustrates the orientation error with look-ahead. % and images \ref{} shows the qualitative difference in the final path.
 
 Assuming $R(s)$ represents the reference point with curvilinear abscissa $s$, and $\bar{s}_i$ being the curvilinear abscissa corresponding to the $i^\text{th}$ path sample $\textsc{z}_i$, the error contribution with look-ahead is:
 \begin{equation}
@@ -522,7 +616,6 @@ where again there's the normalization coefficient $1/s_f$ to properly compare pa
 
 \FloatBarrier
 \subsubsection{Progress along the road}
-%TODO:c add also the anti jump strategy
 
 The great flexibility of variational methods reside in the possibility of incorporating the goal in the cost function.
 This makes possible to express preferences for certain conditions, as opposed as fixing mandatory final poses or regions.
@@ -537,7 +630,7 @@ Assuming $\bar{s}_i$ being the curvilinear of the $i^\text{th}$ path sample, out
 With $\alpha_r \le 0$ to properly balance advancement against the other requirements.
 
 This simple rewarding, however, hides potential problems.
-Pathological road shapes, like the one shown in figure \ref{}, might induce the path to ``jump'' over the reference boundaries to gain a substantial reward (the potential $p_B$ must be finite for optimization-stability reasons).
+Pathological road shapes, like the one shown in figure \ref{img:jump}, might induce the path to ``jump'' over the reference boundaries to gain a substantial reward (the potential $p_B$ must be finite for optimization-stability reasons).
 This can be prevented with the indicator function:
 \begin{equation*}
 \mathbb{I}_{(\bar{s}_i,\bar{s}_{i+1})} = \left\{\begin{array}{ll}
@@ -545,6 +638,11 @@ This can be prevented with the indicator function:
 0 & \text{otherwise}
 \end{array}\right.
 \end{equation*}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{cap3/jump}
+    \caption[Jump example]{Example of ``jump'': cutting along the arrow, the car would gain the bonus corresponding to the solid line.\label{img:jump}}
+\end{figure}
 
 Including the ``anti-jump'' contribution, the final reward is:
 \begin{equation}
@@ -980,7 +1078,21 @@ v_\text{max}(s) = \min\left\{ v_{law},\; \sqrt{\frac{a_{y, \text{max}}}{|\kappa_
 \end{equation}
 where the planned path contribution is included only when applicable.
 Enforcing the minimum upper bound will ensure that they are all satisfied.
-Image \ref{} shows an example of reference track with relatives speed limits.
+Image \ref{img:track-vmax} shows an example of reference track with relatives speed limits.
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+    	\centering
+        \includegraphics[width=\textwidth]{cap3/ref-track}
+    \end{subfigure}
+
+    \begin{subfigure}[b]{0.6\textwidth}
+       	\centering
+        \includegraphics[width=\textwidth]{cap3/vmax}
+    \end{subfigure}
+    
+	\caption[Reference track with speed limit]{Reference track with speed limit. The curvilinear abscissa is in the origin of the Cartesian coordinates, increasing counter-clockwise. The speed limit is set to 37$m/s$ and lowered to enforce a maximum lateral acceleration of 6$m/s^2$. The shape is jagged because the track is obtained from a recorded drive so the curvature contains some oscillations.\label{img:track-vmax}}
+\end{figure}
 
 Note that \eqref{eq:vmax} express a mandatory speed limit that either results from law prescription or vehicle handling limitations, but that doesn't take into account the comfort of driving.
 A strategy to seamlessly integrate the comfort requirements is to define a secondary speed limit for the purpose.
@@ -1012,7 +1124,12 @@ This smoothing ensures that the progression of speed limits can be followed appl
 The profiles $v_\text{max}$ and $v_\text{comf}$, due to their distinct nature, should be smoothed with different braking values.
 The maximum speed $v_\text{max}$ can be smoothed with a value close to $a_\text{max}$ because it represents the feasibility limit.
 On the other hand, $v_\text{comf}$ should be smoothed with the braking value $a_\text{comf}$ that is considered to be {\em comfortable} for the passengers.
-Image \ref{} and \ref{} provides two examples of speed limits smoothed with this technique.
+Image \ref{img:sm-vmax} provides an example of speed limit smoothed with this technique.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cap3/vmax-smo}
+    \caption{Speed limit with backward smoothing.\label{img:sm-vmax}}
+\end{figure}
 
 \FloatBarrier
 \subsection{Speed policies}

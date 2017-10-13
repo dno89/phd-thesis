@@ -18,7 +18,7 @@
 
 Lane detection is an important component for both autonomous vehicles and advanced safety systems.
 A big advancement came with the DARPA Grand Challenge and Urban Challenge and, in the latest years, it received a lot of attention also from automotive companies since it is the key to ADAS\footnote{Advanced Driving Assistance System} like {\em lane departure warning}\cite{LDW} and {\em lane keeping assistance}\cite{LKA}.
-While many approaches propose fusion of LIDAR and camera images \cite{7988188,Huang2009,4621318}, I restrict my attention to methods based solely on images for the reasons explained in the introduction.
+While many approaches propose fusion of LIDAR and camera images \cite{7988188,Huang2009,4621318}, I restrict my attention to methods based solely on images for the reasons explained in the previous chapter.
 
 In \cite{5548028} the authors perform lane detection through lane markings detection and propose a two-steps method composed of a detection phase and a tracking stage.
 First, the camera image is transformed using the IPM\cite{Mallot1991} and the {\em dark-light-dark} patterns are highlighted \cite{1689603}. 
@@ -647,7 +647,7 @@ Leveraging the IPM, every row is assigned a weight equal to the $Y$ displacement
 \begin{figure}[h]
     \centering
     \includegraphics[width=0.6\textwidth]{cap1/cn-weight}
-    \caption{The weights are the Cartesian displacement corresponding to a 1pixel error in the image.\label{img:cn-weight}}
+    \caption[Cartesian error weights]{The weights are the Cartesian displacement corresponding to a 1pixel error in the image.\label{img:cn-weight}}
 \end{figure}
 
 So the final form of the loss function is:

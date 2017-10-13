@@ -27,7 +27,7 @@ Moreover the term {\em driving mode} refers to a specific driving scenario like:
 Each autonomy level is detailed in the following:
 \begin{description}
 	\item[Level 0 -- No Automation]: the driving task falls completely on the human driver, even when aided by warning or intervention systems.
-	This includes car with no automation of either steering or throttle/brake, even when equipped with systems like {\em ABS}, {\em lane departure warning}, {\em collision avoidance}, etc\dots .
+	This includes car with no automation of either steering or throttle/brake, even when equipped with systems like {\em ABS}, {\em lane departure warning}, etc\dots .
 	
 	\item[Level 1 -- Driver Assistance]: mode-specific automation of either steering or throttle/brake.
 	The human driver is expected to monitor the environment and perform the remaining driving tasks.
@@ -56,8 +56,7 @@ Level & Operational Autonomy & Environment Monitoring & Mode\\\hline
 4 & \cellcolor{green} full & \cellcolor{green} system & \cellcolor{yellow} restricted\\\hline
 5 & \cellcolor{green} full & \cellcolor{green} system & \cellcolor{green} everywhere\\\hline
 \end{tabularx}
-
-\label{tab:al}
+\caption{Summary of the SAE automation levels.\label{tab:al}}
 \end{table}
 
 
@@ -83,7 +82,7 @@ These operations define the three main functional area for AD: {\em perception},
 	\caption[AV main functions]{AV main functions: perception, data fusion and planning.\label{img:perc_df_path}}
 \end{figure}
 As indicated in figure \ref{img:perc_df_path}, the main data flow goes from perception to data fusion and, from there, to planning (solid arrows).
-It's anyway appropriate to include also feedback connections (dashed arrows) because the data fusion might switch focus given the future actions and the perception might use data like the refined vehicle attitude.
+It's anyway appropriate to include also feedback connections (dashed arrows) because the data fusion might switch focus given the future actions and the perception might use informations coming from the data fusion, like the refined vehicle attitude.
 
 To perform these functions the AV also requires some additional hardware.
 The functionalities and hardware are the focus of the next sections.
@@ -94,20 +93,20 @@ Any physical agent interacting in a dynamic environment needs some form of perce
 %It can be divided in two forms: {\em proprioceptive} when it's related to the agent's internal state, and {\em exteroceptive} when 
 When the state of the surrounding is not completely known {\em a priori}, the robot need to directly sense it to infer its actual state.
 Except for completely controlled experiment, this is the case for AV because its environment has some dynamic characteristic.
-While we can assume to know the position of the road in advance (for example with pre-recorded map), there are elements that are intrinsically dynamic.
+While we can assume to know the position of the road in advance (for example with a pre-recorded map), there are elements that are intrinsically dynamic.
 First among all, there are other road users: their state (position, speed, etc.) can't be predicted without some direct perception and they greatly affect the required driving behavior.
 Secondly there are road infrastructures that change state over time, like traffic light and rail crossing.
-Finally, to achieve the higher levels of autonomy, the car must properly react to unexpected conditions, being that road work, traffic policemen or roadblocks.
+Finally, to achieve the higher levels of autonomy, the agent must properly react to unexpected conditions, being that road work, traffic policemen or roadblocks.
 Moreover, since maps are not always viable, also the perception of the road geometry and topology is of great interest, along with street sign and other road features.
 
 \subsection{Data fusion}
 
 Data fusion refers to the process of aggregating data coming from different sources to extrapolate a richer representation.
-This operation, also called {\em scene understanding}, has the general goal of providing an estimate of the most-likely state of the world and agent.
+This operation, also called {\em scene understanding}, has the general goal of providing an estimate of the most-likely state of the world.
 This definition is quite general because the range of tasks performed can be broad depending on the actual overall architecture.
 
 A typical data fusion task is obstacle tracking.
-This amount to using multiple detections, possibly coming in different forms, to provide a stable and accurate estimate of the obstacles state.
+This amount to using multiple detections, possibly coming in different forms, to provide a stable and accurate estimate of the obstacles' state.
 When information about the road topology/geometry is available, other vehicle's state can be augmented with high level information like lane of travel and future action estimate (lane change, turn, etc.).
 
 Another example of data fusion task is ego localization: providing an accurate estimate of the AV position w.r.t. some reference system.
@@ -116,8 +115,7 @@ When rich map are available, the localization can be refined comparing the detec
 
 \subsection{Planning}
 
-To achieve AD, the vehicle need to act according to the world state.
-The decision process is called {\em planning}, while the actual action is delegated to the {\em control} system.
+To achieve AD, the vehicle need to act according to the world state: the decision process is called {\em planning}, while the actual action is delegated to the {\em control} system.
 
 The planning system is responsible for determining an appropriate behavior for the car and finding a reference trajectory that implements that behavior.
 
@@ -174,14 +172,14 @@ They usually provide informations relative to the position and movement of the v
 
 The GPS\footnote{Global Positioning System} is the primary mean to have an absolute localization.
 The localization precision it can supply depends on multiple factor: the number of satellites, the power of the signal and the availability of augmentation services.
-When corrected with augmentation services, it's usually called GNSS, which stands for {\em Global Navigation Satellite System}, to emphasize that the reached precision is sufficient for vehicle navigation.
+When corrected with augmentation services it's usually called GNSS, which stands for {\em Global Navigation Satellite System}, to emphasize that the reached precision is sufficient for vehicle navigation.
 Even with the most advanced platforms, the urban scenario poses the hard challenge of severe GPS outage.
-In the urban canyon, reflection and multiple paths for the signal can fool the position around leaving little clue that something wrong is happening (because the number of satellites and the signal power may look good).
+In the urban canyons, reflection and multiple paths for the signal can fool the position around leaving little clue that something wrong is happening (the number of satellites and the signal power may look good).
 
 IMU\footnote{Inertial Measurement Unit} data are often used to refine GPS position.
 These platform provide data about the acceleration and angular rate of the vehicle, information that can be used to locally smooth the GPS movement.
 
-Finally the car itself usually provide some odometry information, like speed coming from the wheel encoders, internal IMU, engine power, braking torque, etc.
+Finally the car itself usually provide some odometry information like speed coming from the wheel encoders, internal IMU, engine power, braking torque, etc.
 
 
 
@@ -200,7 +198,7 @@ To let a computer drive the car, some form of interface is necessary: the drive-
 %The drive-by-wire system depends on
 
 On car that are fully manual, specialized actuators are installed to mechanically operate the steering wheel and the gas/brake pedals.
-These electric engine can be controlled via some communication interface (typically CAN, but might be a different technology too), setting appropriate set-point.
+These electric engine can be controlled via some communication interface (typically CAN, but might be a different technology too), setting appropriate set-points.
 
 %TODO: add examples image: AEVIT
 
@@ -267,7 +265,7 @@ Achieving high level of automation using low-cost components requires to solve a
 Both the presented ways are viable research paths to AD, each justified by the relative problem context.
 They represent quite opposite approaches and intermediate solutions are also valid.
 An example is the approach adopted in our research laboratory at VisLAB.
-Born as a spin-off of the Università degli Studi di Parma, VisLAB has always been in contact with major players in the automotive field.
+Born as a spin-off from the Università degli Studi di Parma, VisLAB has always been in contact with major players in the automotive field.
 With this target in mind, the goal of the research has been to develop high automation applications using technologies that result appealing in the automotive context.
 
 Summarized in figure \ref{img:lsg_vislab}, the research path worked in both the directions of improving the system automation and widening the range of handled scenario, always using low-cost solutions and automotive hardware.
@@ -285,7 +283,7 @@ The next sections will highlight the major challenges and the way they affected 
 A big restriction concern the actual sensors the vehicle can mount.
 
 The precise and reliable LIDAR is not suited for automotive application because of the excessive cost and the high power consumption.
-Moreover the popular  Velodyne (figure \ref{} ), that provides 360$^\circ$ coverage, can't be nicely integrated in the car body, making carmakers reluctant to its use.
+%Moreover the popular  Velodyne (figure \ref{} ), that provides 360$^\circ$ coverage, can't be nicely integrated in the car body, making carmakers reluctant to its use.
 %TODO: add velodyne image
 For this reason, the preferred sensors are cameras, RADAR and SONAR.
 These sensors already made their way into the automotive field and conform the requirements in terms of price and power consumption.
@@ -410,12 +408,12 @@ To process the huge stream of data coming from the 26 cameras, the entire trunk 
 
 Up to 20 industrial-grade PC are installed in four racks.
 The communication between computers and sensors is supported by 3 Gigabit Ethernet switches.
-The overall network architecture is shown in figure \ref{img:deeva_net_arch}.
-\begin{figure}[h]
-	\centering
-	\includegraphics[width=\textwidth]{intro/deeva_net_arch}
-	\caption[DEEVA's network architecture]{DEEVA's network architecture.\label{img:deeva_net_arch}}
-\end{figure}
+%The overall network architecture is shown in figure \ref{img:deeva_net_arch}.
+%\begin{figure}[h]
+%	\centering
+%	\includegraphics[width=\textwidth]{intro/deeva_net_arch}
+%	\caption[DEEVA's network architecture]{DEEVA's network architecture.\label{img:deeva_net_arch}}
+%\end{figure}
 This hardware architecture obviously impact also the software design that must distribute the computation among different nodes.
 
 \subsection{Drive by wire}
