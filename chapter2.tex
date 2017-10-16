@@ -22,7 +22,7 @@ The tracking phase can be performed at different levels.
 For example \cite{7984519} tracks the final lane model's parameters, while \cite{5548028} performs tracking of the single lane marking proposals.
 The tracking technique is selected according to the specific needs.
 If the tracking is performed separately for each instance, or if the problem has a unimodal distribution of parameters, some flavor of Kalman filter is used \cite{1398890, kreucher1998driver, taylor1999comparative}.
-When multiple hypothesis need to be tracked at the same time, or the distribution is multinomial, the particle filter can be used \cite{apostoloff2003robust, rabe2017ego}.
+When multiple hypothesis need to be tracked at the same time, or the distribution is multinomial, the particle or PHD filter can be used \cite{apostoloff2003robust, rabe2017ego}.
 
 A careful tuning of tracking parameters can greatly improve the stability and smoothness of the output, however relying on a single source of information poses serious limitations on the overall reliability.
 As denoted in section \ref{c1-soa}, the vast majority of visual lane detection algorithms are based on lane markings, and section \ref{c1-limit} already highlighted some situations in which these features are insufficient to identify the ego-lane.
@@ -61,7 +61,7 @@ Some output examples are shown in section \ref{ss:cn-res}.
 
 \item[Barriers, curbs]: the disparity image from the FFN couple is used to gain further information about the road border.
 Vertical contiguous barriers and curbs are detected and used as indicators of the road boundaries.
-Using the disparity information, these features natively provides the Cartesian coordinates.
+Using the disparity information, these features natively provide the Cartesian coordinates.
 The performance of these applications is directly related to the quality of the disparity information.
 Adversarial lightning conditions and lack of textures can prove a serious challenge for stereo matching algorithms with consequent degrade of the detection accuracy.
 Examples of barrier and curb detections are depicted in figure \ref{img:bc}.
@@ -96,7 +96,7 @@ Figure \ref{img:rdr} shows some examples of road boundaries properly detected fr
 \end{figure}
 \end{description}
 
-All the mentioned measures are, somehow, affected by noise, so the fusion algorithm must properly deal with detections imprecisions.
+All the mentioned measures are, somehow, affected by noise, so the fusion algorithm must properly deal with detections' imprecisions.
 Assuming a zero mean noise in the data, the proposed approach utilizes a sliding window buffer of measures to perform refined estimations.
 The idea is that, averaging multiple measures, the small variations from the true value will compensate each other.
 
@@ -112,7 +112,12 @@ This section introduces the fusion algorithm, starting with the general operatio
 
 Before starting the description, it's important to introduce some basic concept used in the algorithm: the involved reference systems, the lane models and the road reference.% explain the reference systems involved.
 
-The algorithm works in 2D, constraining the road to lay on a plane, and uses two different reference frames: {\em body} and {\em navigation}, shown in figure \ref{}.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{cap2/ref-sys}
+    \caption{Navigation and body reference systems.\label{img:rsys}}
+\end{figure}
+The algorithm works in 2D, constraining the road to lay on a plane, and uses two different reference frames: {\em body} and {\em navigation}, shown in figure \ref{img:rsys}.
 The body frame is attached to the vehicle and it's the one used to express the sensors' calibration.
 This means that the Cartesian measures coming from the detection algorithms are natively expressed in this reference system.
 The other is the navigation frame, a global reference system the position of which is fixed with respect to the world. 
@@ -153,7 +158,7 @@ The first operation on the input data, called preprocessing, is aimed at reducin
 Once cleaned, the new road references are transformed into the navigation frame (using the provided car position) and inserted into the road reference buffer, saving the original source and the time of insertion.
 Road references older than a configurable time threshold are removed from the buffer.
 
-At this point, association between the estimated lanes and the buffered road references are searched.
+At this point, association between the estimated lanes and the buffered road references are searched for.
 Each model is refined with the associated measures or gets discarded if no valid associations are found.
 Road reference with compatible associations to the same lane model are fused together to improve stability.
 
