@@ -359,8 +359,8 @@ If a model doesn't generate any valid association it gets discarded.
 
 To allow for a configurable confidence for each indicator type, the association process is carried out separately for each buffer type.
 Once all the associations have been determined for a given road reference source, a new model is estimated from their points translated with the associations parameters.
-This new model is sampled along the $x$-span of the relative measures, extracting a configurable number of equally spaced samples: these sampled point will be later used to refine the lane model estimate.
-This process is repeated for every type of road reference that gives positive association, collecting together the points.
+This new model is sampled along the $x$-span of the relative measures, extracting a configurable number of equally spaced samples: these sampled points will be later used to refine the lane model estimate.
+This process is repeated for every type of road reference that gives positive associations, collecting together the points.
 To further reduce noise, some samples are collected also from the old model.
 The new estimate is produced fitting all these points with a new model that will replace the old one.
 

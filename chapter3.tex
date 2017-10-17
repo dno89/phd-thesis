@@ -28,7 +28,7 @@ This general definition is usually broken down into 3 levels of decreasing abstr
 	
 	\item[Behavioral planning:] once a sequence or roads has been set, the vehicle needs to navigate those roads and act according to the road infrastructure and other road participants.
 	Defining a sequence of driving behavior to safely navigate along the route is the task of the behavioral planner.
-	This refers to taking over the strategic aspects of driving, for example deciding when to change lane, stop at a stop line and yield at intersections.
+	This refers to taking over the tactical aspects of driving, for example deciding when to change lane, stop at a stop line and yield at intersections.
 	The behavioral planning problem has a discrete nature and methods based on {\em finite state machines} have been the dominant approach for years \cite{buehler2009darpa}.
 	The need to model uncertainty and more complex interactions, led to the use of probabilistic planning formalisms based on Markov Decision Processes and their Partially-Observable variants \cite{brechtel2011probabilistic,ulbrich2013probabilistic}.
 	
@@ -53,7 +53,7 @@ Defining $\mathcal{X}_{free} = \mathcal{X} \smallsetminus \mathcal{X}_{obs}$ the
 \end{equation*}
 Where $D(\cdot)$ indicates a set of possible additional constrains that must be satisfied.
 
-In the context of autonomous cars, $\mathcal{X}$ is usually the pose ans speed of the vehicle so that $\textsc{z} = (x, y, \theta, v)^\top \in \mathcal{X} = \mathbb{R}^2\times \mathbb{S}^1 \times \mathbb{R}$ specifies the 2D position, orientation and speed of the vehicle.
+In the context of autonomous cars, $\mathcal{X}$ is usually the pose and speed of the vehicle so that $\textsc{z} = (x, y, \theta, v)^\top \in \mathcal{X} = \mathbb{R}^2\times \mathbb{S}^1 \times \mathbb{R}$ specifies the 2D position, orientation and speed of the vehicle.
 The car model is also subject to differential constraints that can be derived from the equivalent bicycle model \cite{de1998feedback}, shown in figure \ref{img:bicycle}.
 \begin{figure}[h]
     \centering
@@ -72,7 +72,7 @@ Assuming zero side-slip of the wheel, the kinematic equations are:
 \end{equation}
 where $\delta$ is the steering angle, $L$ is the car wheel-base and $a$ the car's longitudinal acceleration.
 The coordinates $(x,y)$ are the one of the rear axle's center, which is the reference point on the car used to derive the equations.
-The behavior of the system is determined by the control functions $\delta(t)$ and $a(t)$ that are subject to the constraints:
+The behavior of the system is determined by the control functions $\delta(t)$ and $a(t)$ that are subject to the bounds constraints:
 \begin{equation}
 \label{eq:car-u-con}
 \begin{array}{ll}
@@ -84,7 +84,7 @@ that represent the intrinsics limits of the vehicle of having a minimum turning 
 For a trajectory $\pi$ to be feasible, it must satisfy \eqref{eq:car-kin} and \eqref{eq:car-u-con} so they must be included in  $D(\cdot)$.
 
 %In the simple setting, $\mathcal{X}$ is the pose of the car (2D position and orientation) and $D$ imposes the kinematic and limited curvature constraints, but higher order and more complex models might be used.
-The problem statement is usually reformulated to frame it in the context of the solution method applied, but the basics requirements stay the same: the trajectory must be feasible, free of collisions and reach some kind of goal.
+The problem statement is usually reformulated to frame it in the context of the solution method applied, but the basics requirements stay the same: the trajectory must be feasible, free from collisions and reach some kind of goal.
 In the context of autonomous driving, there are three main approach families to the solution of this problem: lattice search, RRT and variational methods.
 
 Lattice approaches reduce the planning problem to a graph search problem.
@@ -101,11 +101,11 @@ The lattice graph shows a regular structure, see image \ref{img:lvsnl} for a com
     \end{subfigure}
     \caption[Comparison of lattice and non-lattice]{Comparison of the space coverage of lattice graph (left) and non-lattice graph (right).\label{img:lvsnl}}
 \end{figure}
-Choosing the appropriate motion primitives, this approach can easily handle dynamic-constrained system \cite{pivtoraiko2009differentially} and a trajectory can be generated including time in the space of the graph.
+Choosing the appropriate motion primitives, this approach can easily handle dynamic-constrained system \cite{pivtoraiko2009differentially} and a trajectory can be generated including time in the space of the graph \cite{ziegler2009spatiotemporal}.
 Removing edges that intersects obstacles, the planning is then performed searching a path in the graph that reaches the goal region while optimizing some cost.
 
 RRT, which stands for {\em Rapidly exploring Random Trees}  \cite{lavalle2001randomized}, is another family of approaches that requires the search over a graph, but the graph generation process is profoundly different.
-The ``rapidly exploring'' property comes from the fact that the vertex of the graph are sampled from a distribution that covers all the available space.
+The ``rapidly exploring'' property comes from the fact that the vertices of the graph are sampled from a distribution that covers all the available space.
 When a new vertex is drawn from the appropriate distribution, the graph is expanded including an additional vertex that connects the new one with the closest edge.
 The procedure that connect the vertexes can account for the system dynamic and make sure that the path is collision-free.
 While the original algorithm has been shown to converge, almost surely, to a sub-optimal solution, the variant RRT* \cite{karaman2011sampling} is probabilistically optimal given enough computation time.
@@ -146,7 +146,7 @@ Moreover, the extensive computation required to build the whole tree offers limi
 Overall, their random and iterative nature makes them mostly unfit for real-time applications.
 
 On the other hand, variational methods are widely know to quickly converge to local minima of the cost function.
-While this has been seen mostly like a problem, we must recognize that, with a properly designed cost function, the fact that the algorithm doesn't provide the true global optimum is of little practical interest, as long as the solution is safe and comfortable.
+While this has been seen mostly as a problem, we must recognize that, with a properly designed cost function, the fact that the algorithm doesn't provide the true global optimum is of little practical interest, as long as the solution is safe and comfortable.
 Moreover, the variational methods have the tremendous advantage of allowing the optimization of an arbitrary cost function $J$.
 This flexibility helps overcome what I think is one of the biggest limitations of classic approaches: the definition of $\mathcal{X}_{goal}$.
 While some scenarios offer a natural concept of $\mathcal{X}_{goal}$, i.e. the final pose for a parking maneuver, there are cases where these intermediate goals are not readily available.
@@ -168,7 +168,7 @@ The outline of the developed method is given next, with details in the following
 
 The planning problem is known to incur in what's known as ``the curse of dimensionality'' \cite{keogh2011curse}, that basically imply that the problem {\em difficulty} is exponential in the dimensionality of the solution space.
 Since the trajectory belong to the Cartesian product of the configuration space and time span, $\mathcal{X}\times \mathcal{T}$, it implies that solving for a trajectory is strictly harder than finding a path and, subsequently, the speed to traverse it.
-This amounts to finding two functions $\pi : [0,1] \to \mathcal{X}$ and $\sigma : [0,T] \to [0,1]$ that combined together are equivalent to a trajectory.
+This would amount to finding two functions $\pi : [0,1] \to \mathcal{X}$ and $\sigma : [0,T] \to [0,1]$ that combined together are equivalent to a trajectory.
 With little reformulation, the kinematic car model admits a clean separation between the path, determined by the curvature function, and its travel speed, which is the longitudinal car velocity.
 To improve the computational efficiency, the trajectory planning problem is hence split in the path planning and speed tuning problems.
 This technique, called ``speed tuning method'', is a known trick to reduce the computational complexity of planning problems \cite{lavalle2006planning}.
@@ -319,7 +319,7 @@ A drawback of this format is that the curvature function $\kappa(s)$ has only a 
 so a nice derivative expression is not readily available.
 
 The kinematic car model \eqref{eq:car-path-system} defines an ordinary differential equations (ODE) system.
-Fixing the initial state $\textsc{z}_{init}$ and the curvature function $\kappa(s)$ specifies an initial-value problem and a wide literature exists on the solution of such problem.
+Fixing the initial state $\textsc{z}_{init}$ and the curvature function $\kappa(s)$, specifies an initial-value problem and a wide literature exists on the solution of such problem.
 Since the performance are of utmost importance, error-control solution methods are appealing since they can adjust the solution-step according to the approximation error.
 The solution algorithm of choice is the Dormand--Prince method of order 5 (DOPRI5) from the family of Runge--Kutta with error control \cite{dormand1980family}.
 This algorithm is applied to integrate the system \eqref{eq:car-path-system} from the initial condition $\textsc{z}_{init}$ to the limit value $s_f$ for the integration variable.
@@ -396,7 +396,7 @@ The details for each contribution will be presented in the following sections.
 \subsubsection{Potential function}
 
 The potential function $\Phi : \mathbb{R}^2 \to \mathbb{R}$ assigns a scalar value to every point in the space that represents the {\em cost} of traversing that area.
-This function can embed any information that translates to zones that should be preferred/avoided, so road boundaries and obstacles are easily embedded in the potential function.
+This function can embed any information that translates to zones that should be preferred or avoided, so road boundaries and obstacles are easily embedded in the potential function.
 
 Since the potential doesn't depends on the path being evaluated, but only on the navigation reference $R$ and the raw obstacles $O_r$, the values of $\Phi$ can be computed in advance to provide a fast access during the optimization process.
 To precompute the function's values, the space must be discretized in some way and the potential evaluated on the selected locations.
@@ -411,7 +411,7 @@ To achieve an efficient sampling of $\Phi$, I defined the potential on the coord
 \end{figure}
 These coordinates will be called {\em road coordinates} and indicated with $s$ (curvilinear abscissa) and $d$ (lateral orthogonal distance).
 Figure \ref{img:roadref} shows the relationship between the road and Cartesian coordinates.
-Sampling $\Phi$ over a road coordinates grid provides and efficient coverage of all the relevant space for the navigation task.
+Sampling $\Phi$ over a road coordinates grid provides an efficient coverage of all the relevant space for the navigation task.
 
 To utilize such potential function, conversion between Cartesian and road coordinates is needed.
 The conversion equations depend on the navigation reference $R=\{\textsc{w}_1, \textsc{w}_2, \dots, \textsc{w}_n \}$ as the road coordinates unfold with the series of waypoint.
@@ -508,7 +508,7 @@ p_\text{tr} &= \colvec2{s_{tr} = \max_i s_i}{d_{tr} = \max_i d_i}\\
 See \ref{img:rabb} for an example.
 \begin{figure}[h]
     \centering
-    \includegraphics[width=0.6\textwidth]{cap3/rabb}
+    \includegraphics[width=0.5\textwidth]{cap3/rabb}
     \caption{Road aligned bounding box.\label{img:rabb}}
 \end{figure}
 When embedding the obstacles in the potential, two expedients are used to help the optimization.
@@ -537,7 +537,7 @@ Image \ref{img:pot-obstacles} shows an example of asymmetric obstacles painting.
 \end{figure}
 
 Secondly, to address the issue of limited planning horizon, the potential of the obstacle is back-smoothed up to a distance proportional to the speed of the car.
-Assuming that obstacles were painted as boxes with sharp boundaries, when planning a path the cost function would assign high cost only to paths long enough to reach the obstacles' zone.
+If the obstacles were painted as boxes with sharp boundaries, when planning a path the cost function would assign high cost only to paths long enough to reach the obstacles' zone.
 This would mean that, even with the obstacles already in the potential map, the car would not react until it's close enough that the planned paths interact directly with the obstacles, possibly resulting in abrupt avoidance maneuvers.
 Avoiding ``last-moment'' evasions, requires the path to be aware of the presence of obstacle ahead; this is obtained smoothing the obstacles' potential in the decreasing $s$ direction up to a distance obtained multiplying the current car speed with a configured reaction time $t_r$.
 Figure \ref{img:ob-speed} shows the effect of increasing speed on the potential smoothing.
@@ -695,7 +695,7 @@ Indicating with $p_i, \; i=1,\dots,N+1$ the components of $p$ and with $\bar{p}$
 \begin{equation}
 \left.\frac{\partial J}{\partial p_i}\right|_{p=\bar{p}} \approx \frac{J(\bar{p} + h_i \bm{e}_i) - J(\bar{p})}{h_i}
 \end{equation}
-where $\bm{e}_i$ is the $i^\text{th}$ vector of the natural basis of $\mathbb{R}^{N+1}$.
+where $\bm{e}_i$ is the $i^\text{th}$ vector of the natural basis of $\mathbb{R}^{N+1}$, and $h_i$ a sufficiently small positive scalar.
 
 The function $J$ is generally not convex, so the optimization cannot be performed with a local method, but a global optimization algorithm is needed.
 The optimization results will be reported for two different algorithms: CRS and StoGO.
@@ -783,18 +783,20 @@ The two optimization algorithm are compared on 3 test cases, selected to provide
 \caption{Scenario-III optimization results.\label{tb:opt-scenario-III}}
 \end{table}
 
-The comparison is based on the average final value obtained for $J$ varying the number of allowed cost function evaluations (considering also the evaluation required to numerically compute $\nabla J$) and the size of the optimized vector (which is 1 plus the proportional to number of curvature control points).
-Note that the actual cost value it's not meaningful because it depends on many configuration parameters (tuned to achieve the intended qualitative results) and the value of the true optimum in unknown.
+The comparison is based on the average final value obtained for $J$ varying the number of allowed cost function evaluations (considering also the evaluation required to numerically compute $\nabla J$) and the size of the optimized vector (which is 1 plus the number of curvature control points).
+Note that the actual cost value it's not meaningful because it depends on many configuration parameters (tuned to achieve the intended path shape) and the value of the true optimum in unknown.
 
 Tables \ref{tb:opt-scenario-I}--\ref{tb:opt-scenario-III} shows the results obtained on the three test cases.
 The first consideration is that allowing too much control over the curvature function, increasing the size of the optimized vector, makes the problem harder without providing apparent benefits.
 Another consideration is that StoGO, using the derivative information, is much less sensitive to both the maximum number of function evaluations and the size of the optimized vector.
-With the exception of scenario-II, where StoGO performs always better than CRS, the general tendency is that CRS tend to outperform StoGO with enough computation power.
+With the exception of scenario-II, where StoGO performs much better than CRS, the general tendency is that CRS outperforms StoGO with enough computation power.
 With a \texttt{C++} implementation on a \texttt{Intel(R) Core(TM) i7-4790} CPU, to run at 10Hz the real-time computation limit lies around 2000 evaluations, which is roughly where the performance of the two algorithm match.
 For these reasons, considering the improved robustness to compute power limitations, the solution algorithm of choice is StoGO.
 Moreover, for the lack of benefits, the path is parametrized with 7 curvature control points, for a total size of 8.
 
-The next section presents qualitative results for the path planning problem solved with the selected parametrization and algorithm.
+%The following section presents qualitative results for the path planning problem solved with the selected parametrization and algorithm.
+
+Qualitative results will be presented for the path planning problem, solved with the selected parametrization and algorithm.
 
 \FloatBarrier
 \subsection{Improving stability and planning horizon: path chunks}
@@ -854,7 +856,7 @@ The benefits of such planning strategy are manifold.
 First the planned path is maintained fixed as long as it's still consistent with the environment.
 The consistency is checked in terms of assigned cost.
 Filtering the small variations of cost, only large change induced by modifications of obstacles or road borders trigger a full replanning.
-This replanning strategy tried to keep the path fixed, resulting in a smooth driving and reacting only when changes in the environment pose potential threat to safety. % for the low-level control 
+This replanning strategy tries to keep the path fixed, resulting in a smooth driving and reacting only when changes in the environment pose potential threat to safety. % for the low-level control 
 
 Moreover, the concatenation of multiple paths results in a longer planning horizon, providing adequate preview also for high speed driving.
 It must be noted that planning a long path as two short pieces, it's not equivalent to perform it in a single pass.
@@ -1012,7 +1014,7 @@ a_\text{min} \le a(t) \le a_\text{max} & , \forall t \in [0; T]
 \end{array}
 \end{equation}
 where $v$ is the longitudinal speed of the car and $a(t)$ the applied acceleration at time $t$ and $T$ it's a chosen time planning horizon.
-Since the shape of the path is already fixed, the $x,y$ and $\theta$ coordinates are not relevant anymore and the car is assumed to be an entity moving along and established curve, with relevant states being now the speed $v$ and the curvilinear abscissa $s$.
+Since the shape of the path is already fixed, the $x,y$ and $\theta$ coordinates are not relevant anymore and the car is assumed to be an entity moving along an established curve, with relevant states being now the speed $v$ and the curvilinear abscissa $s$.
 Therefore, the new configuration space is $(v, s)^\top \in \mathbb{R}^2$ and the differential constraints are:
 \begin{equation}\label{}
 \left\{\begin{array}{l}
@@ -1058,7 +1060,7 @@ Details are given in the next sections.
 \FloatBarrier
 \subsection{Speed limits}
 
-The requirements of abide the law speed limits and not exceed the maximum lateral acceleration both result in a {\em upper bound} for the speed of the car.
+The requirements of abiding the law speed limits and not exceeding the maximum lateral acceleration both result in a {\em upper bound} for the speed of the car.
 This speed limit is associated with a particular position on the road or on the planned path, so the resulting constraint is:
 \begin{equation}
 0 \le v(t) \le v_\text{max}(s(t))
@@ -1086,7 +1088,7 @@ Image \ref{img:track-vmax} shows an example of reference track with relatives sp
         \includegraphics[width=\textwidth]{cap3/ref-track}
     \end{subfigure}
 
-    \begin{subfigure}[b]{0.6\textwidth}
+    \begin{subfigure}[b]{\textwidth}
        	\centering
         \includegraphics[width=\textwidth]{cap3/vmax}
     \end{subfigure}
@@ -1122,7 +1124,7 @@ v_{x,i}	= \min\left\{ v_{x,i} ,\; \sqrt{ v_{x,i+1}^2 - 2a_s\Delta s } \right\} &
 This smoothing ensures that the progression of speed limits can be followed applying a brake value of at most $a_s$.
 
 The profiles $v_\text{max}$ and $v_\text{comf}$, due to their distinct nature, should be smoothed with different braking values.
-The maximum speed $v_\text{max}$ can be smoothed with a value close to $a_\text{max}$ because it represents the feasibility limit.
+The maximum speed $v_\text{max}$ can be smoothed with a value close to $a_\text{min}$ because it represents the feasibility limit.
 On the other hand, $v_\text{comf}$ should be smoothed with the braking value $a_\text{comf}$ that is considered to be {\em comfortable} for the passengers.
 Image \ref{img:sm-vmax} provides an example of speed limit smoothed with this technique.
 \begin{figure}[h]
@@ -1303,7 +1305,7 @@ Note how the car's speed, despite a speed limit of 50$m/s$, adjust to the obstac
 Another case is provided in picture \ref{im:acc2} that corresponds to a late detection of a slow obstacle.
 This scenario is more challenging and requires a more aggressive reaction.
 The obstacle's speed is 10$m/s$ and the detection distance about $20m$.
-Moreover the obstacle suddenly brakes with acceleration $-3m/s^2$ to a complete stop, forcing the car to another emergency brake.
+Moreover, after few seconds, the obstacle suddenly brakes with acceleration $-3m/s^2$ to a complete stop, forcing the car to another emergency brake.
 Note how the car's braking action is firm to avoid a potential collision.
 \begin{figure}[h]
     \centering
