@@ -54,13 +54,13 @@ It is composed of 4 separate {\em filters} that accomplish different tasks.
 The fundamental block is the positioning filter.
 Its information is used by all the other filters and it's dispatched to the planning module.
 This filter estimates the positioning of the vehicle in two different references systems: {\em global} and {\em navigation}.
-The global reference system provides the absolution localization of car using a low-cost GPS and matching the detection of lane, barriers/curbs and street signs with a geo-localized map of recorded features.
+The global reference system provides the absolution localization of car using a low-cost GPS and matching the detected features with a geo-localized map.
 The global positioning represents the most likely estimate of the car's absolute location in the world, but lacks any local consistency in that it can discontinuously jump to follow new detections.
 The navigation reference, instead, derives from the integration of the car's odometry, refined with accelerations and angular rates.
 It has no absolute meaning, but provides local consistency.
 %The positioning information is used by the other data-fusion filters and the planning module.
 
-The road path estimation filter provides a navigation reference from lane markings, CenterNET, RADAR and barriers/curbs.
+The road path estimation filter provides a navigation reference from lane markings, CenterNET, RADAR and barriers/curbs as described in chapter \ref{cap:rpe}.
 
 The obstacle filter produces a refined estimation of the obstacle's position, motion and classification using the informations from the stereo obstacle detector, RADAR and pedestrian/vehicle classifier.
 
@@ -100,8 +100,13 @@ Figure \ref{img:dlayout} shows the demo's course in red, highlighting different 
 \end{figure}
 \begin{figure}[h]
     \centering
-    \includegraphics[width=\textwidth]{cap4/demopm-1}
+    \includegraphics[width=0.6\textwidth]{cap4/demopm-1}
     \caption{DEEVA view during the demo.\label{img:deevaout}}
+\end{figure}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{cap4/demopm-3}
+    \caption{Driver and front passenger monitoring the demo safe execution.\label{img:demopm-3}}
 \end{figure}
 \begin{figure}[h]
     \centering
@@ -124,7 +129,7 @@ Figure \ref{img:dlayout} shows the demo's course in red, highlighting different 
     \end{subfigure}
     \caption[Captures of the demo execution from inside the car]{Captures of the demo execution from inside the car. The PC that can be seen on the right was used for monitoring the health of the system.}
 \end{figure}
-Picture \ref{img:deevaout}, provided by \cite{demopm} shows DEEVA during the demo execution.
+Picture \ref{img:deevaout}, provided by \cite{demopm}, shows DEEVA during the demo execution.
 
 In zone 1, parked vehicles were present on the side of the road, some were intentionally parked there other were already in place.
 Since the cars were actually inside the road boundaries, DEEVA demonstrated the ability to avoid static obstacles.
@@ -140,7 +145,7 @@ This can be seen in picture \ref{img:z3}.
 %Following this plan DEEVA successfully completed multiple runs, showing its capabilities to public figures like the Parma's major and the European Transport commissioner's delegate \cite{}.
 
 As already described, the car navigated using the sensory informations everywhere except when in roundabouts; those were negotiated using pre-recorded tracks and global localization coming from low cost GPS and feature matching.
-DEEVA successfully completed multiple runs, during which the driver and passenger were monitoring the execution for safety reasons.
+DEEVA successfully completed multiple runs, during which the driver and passenger were monitoring the execution for safety reasons, see figure \ref{img:demopm-3} from \cite{demopm}.
 
 
 
