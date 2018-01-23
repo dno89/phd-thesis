@@ -57,6 +57,7 @@
 \providecommand{\ciclodottorato}{XXX}                         %Ciclo del dottorato in cifre romane maiuscole
 \providecommand{\titolo}{AUTONOMOUS NAVIGATION,\\FROM SENSING TO PLANNING} %Titolo della tesi
 \providecommand{\meseanno}{Ottobre 2017}                                     %Mese ed anno
+\providecommand{\anniphd}{Anni 2014/2017}
 
 %I comandi seguenti definiscono il formato delle intestazioni di pagina in
 %lingua italiana utilizzando il pacchetto "fancyheadings"
@@ -196,7 +197,7 @@
 
 \begin{document}
 %----------------------------------------------------------------------------%
-\title{Bel Titolo}
+\title{\titolo}
 \author{Daniele Molinari}
 %----------------------------------------------------------------------------%
 \hyphenation{brush-less}      %Sillabazione
@@ -219,15 +220,14 @@
   \mbox{}
   \vspace{-0.8cm}
   \begin{center}
-  \vspace{-10pt}
-  \Large\textbf{UNIVERSIT\`A DI PARMA}\\
+  \includegraphics[width=8.5cm]{LogoUniPR}\\
   \vspace{0.3cm}
-  \normalsize\textit{Dottorato di Ricerca in Tecnologie dell'Informazione }\\
+  \normalsize\textit{Dottorato di Ricerca in Tecnologie dell'Informazione}\\
   \vspace{0.3cm}
   \small\textit{\ciclodottorato{} Ciclo}\\
-  \vspace{2cm}
+  \vspace{1.2cm}
   \Large\textbf{\titolo}\\
-  \vspace{2cm}
+  \vspace{1cm}
   \end{center}
   \flushleft
   \normalsize{Coordinatore:}\\
@@ -237,11 +237,13 @@
   \textit{Chiar.mo Prof. \tutor}\\
   \vspace{0.8cm}
   \flushright \normalsize{{Dottorando: \textit{\autore}}}\\
-  \vspace{1cm}
+  \vspace{0.8cm}
   \begin{center}
-  \small\textup{\meseanno}\\
+  \small\textup{\anniphd}\\
   \end{center}
 }
+
+% fine frontespizio ------------------------------------------------------------
 
 \cleardoublepage
 {
@@ -249,11 +251,11 @@
   \pagenumbering{roman}       %Numerazione romana per la parte introduttiva
   \mbox{}
   \vspace{5cm}
-  \Large\itshape\flushright Dedica (l1)\\
-  %\vspace{-0.5cm}
-  %\Large\itshape\flushright Dedica (l2)\\
-  %\vspace{-0.5cm}
-  %\Large\itshape\flushright Dedica (l3)\\
+  \Large\itshape\flushright A tutti coloro che trovano quiete solo nel miglioramento,\\
+  \vspace{-0.5cm}
+  \Large\itshape\flushright gli eterni insoddisfatti,\\
+  \vspace{-0.5cm}
+  \Large\itshape\flushright gli instancabili camminatori.\\
 }
 
 \frontmatter
@@ -270,7 +272,6 @@
 \cleardoublepage
 \pagenumbering{arabic}
 \mainmatter
-%	\input{sketch}
 	\input{introduction}
 	\input{chapter0}
 	\input{chapter1}
@@ -294,7 +295,7 @@
                                 % non avete la variabile di ambiente BIBINPUTS
                                 % correttamente impostata non vi trova tesid.bib !!
 \cleardoublepage
-\addcontentsline{toc}{chapter}{\numberline{}Thanks}
+\addcontentsline{toc}{chapter}{\numberline{}Acknowledgments}
       \input{ringraziamenti}
 
 \end{document}
