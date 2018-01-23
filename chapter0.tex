@@ -204,7 +204,16 @@ These electric engine can be controlled via some communication interface (typica
 
 Some recent car models are designed to %directly operate the steering and the gas/brake via electronic signals.
 natively support operation of steering and gas/brake via electronic signals.
-These systems are currently used to implement ADAS and, with little modification, are suitable also for AD. 
+These systems are currently used to implement ADAS and, with little modification, are suitable also for AD.
+
+\subsection{Communication hardware}
+
+Some branches of development go in the direction of implementing a thick communication network connecting the vehicles and the road infrastructure \cite{v2x1,v2x2}.
+In this paradigm, called V2X, the vehicles will communicate with each other transmitting the current state and the future intentions.
+In the same fashion, the road infrastructure will play an active role, arbitrating the negotiation of junctions and providing the vehicles useful information such as the position of stop lines, state of traffic-lights, etc\dots %informing the vehicles about their obligations the current state of the road, for example traffic lights
+
+It can be assumed that this will improve the environmental awareness of the vehicles, but as long as the road remain accessible to `entities' not connected to this network (being those pedestrians or regular vehicles), the necessity for a complete and reliable perception system persists.
+
 
 \FloatBarrier
 \section{Ways to autonomous driving}

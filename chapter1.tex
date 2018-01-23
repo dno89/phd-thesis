@@ -115,7 +115,7 @@ Deep learning is a field of {\em machine learning} that received a steadily incr
 Image classification, image captioning, image segmentation, machine translation, speech recognition, speech synthesis and game playing are just some examples of applications where deep learning established the state-of-the-art performance.
 There exist an exhaustive literature on deep learning applications and for a complete reference see \cite{Goodfellow-et-al-2016}.
 
-The following section describes how this flexible tool has been employed to achieve reliable lane detection.
+The following section describes how I employed this flexible tool to achieve reliable lane detection.
 
 \FloatBarrier
 \section{CenterNET}
@@ -126,7 +126,7 @@ They're not, however, the only indicator of the road lanes and there are other v
 For this reason, the ability of CNN\footnote{Convolutional Neural Network} to automatically learn the relevant features present in the input is very valuable.
 Convolutions are the standard way to process images in neural networks, and they laid the foundations of modern image processing \cite{4a6fcfbca1a948488297d21dd3a0835e}.
 
-Leveraging a CNN architecture, the CenterNET, which stands for Centerline NETwork, has been designed to predict the position of the ego-lane center in the image.
+Leveraging a CNN architecture I designed the CenterNET, which stands for Centerline NETwork, to predict the position of the ego-lane center in the image.
 The following presents the detail of such application.
 
 \FloatBarrier
@@ -134,7 +134,7 @@ The following presents the detail of such application.
 
 Deep learning application are known to be data hungry: to properly exploit the high capacity of the model, a big set of labeled examples is needed.
 Manual labeling is a very expensive and time consuming process.
-For this reason, CenterNET is designed to be compatible with training data produced through a semi-automatic annotation process.
+For this reason I designed a convenient semi-automatic annotation process. %, CenterNET is designed to be compatible with training data produced through a semi-automatic annotation process.
 The choice of predicting the {\em center} of the ego lane, comes with the important advantage that its position can be recorded just driving the car in the middle of the road.
 
 %The choice of predicting the {\em center} of the ego lane, comes with a twofold advantage.
